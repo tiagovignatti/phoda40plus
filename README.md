@@ -8,7 +8,7 @@ Endereço: https://tiagovignatti.github.io/phoda40plus/
 
 ## Como funciona
 
-- `src/plano.js`: os dados. Treinos, escada de saltos e fases do objetivo.
+- `src/plano.js`: os dados. Treinos, corda em casa e fases do objetivo.
 - `src/app.html` e `src/app.js`: a interface.
 - `src/sw.js` e `src/manifest.webmanifest`: offline e instalação.
 - `build.py`: monta `dist/` com as fontes embutidas e os ícones.
@@ -23,7 +23,8 @@ atualizado; na próxima abertura o app mostra “Tem versão nova do plano”.
 - `semana`: qual sessão cai em cada dia (0 = domingo … 6 = sábado).
 - `treinos`: blocos e itens, com os minutos `de` e `ate`. A altura de cada linha
   na tela vem daí: 1 minuto = 20 px.
-- `escada`: os degraus de salto e a data prevista de cada um.
+- `emCasa`: a sessão de corda em casa e os dias em que ela aparece.
+- `escada`: os degraus da corda e a data prevista de cada um.
 - `objetivos`: as fases, com `inicio` e `fim` em `AAAA-MM-DD`. Fase com
   `aberta: true` aparece como “a definir”.
 

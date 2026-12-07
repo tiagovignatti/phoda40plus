@@ -66,7 +66,7 @@
 
     if (!cod) h += telaDescanso(sel, eHoje);
     else if (cod === 'FUT') h += telaFutevolei();
-    else h += telaRegua(PLANO.treinos[cod]);
+    else h += telaRegua(PLANO.treinos[cod]) + cartaoCasa(sel);
     return h;
   }
 
@@ -99,6 +99,23 @@
     return h;
   }
 
+  /* A sessão de casa aparece nos dias marcados em PLANO.emCasa. */
+  function doseDeCasa() {
+    var dose = PLANO.escada.length ? PLANO.escada[0].dose : '';
+    PLANO.escada.forEach(function (p) { if (p.dose && estado.hoje >= dia(p.previsto)) dose = p.dose; });
+    return dose || '';
+  }
+
+  function cartaoCasa(d) {
+    var c = PLANO.emCasa;
+    if (!c || c.dias.indexOf(d) < 0) return '';
+    var opcional = (c.opcional || []).indexOf(d) >= 0;
+    return '<button class="casa" data-casa="1" aria-haspopup="dialog"><span>' +
+      '<span class="c-rot">' + (opcional ? 'Em casa, opcional' : 'Em casa') + '</span>' +
+      '<span class="c-nome">' + esc(c.nome) + '</span></span>' +
+      '<span class="num">' + doseHTML(doseDeCasa()) + '</span></button>';
+  }
+
   function telaFutevolei() {
     var f = PLANO.futevolei;
     return '<section class="avulso" aria-label="' + esc(f.titulo) + '"><h1 class="num">' + esc(f.titulo) + '</h1>' +
@@ -119,7 +136,8 @@
     var k = proximaSessao(sel);
     var h = '<section class="avulso" aria-label="Descanso"><h1 class="num">Descanso</h1>' +
       '<p class="sub">' + (eHoje ? 'Hoje não tem treino.' : maiuscula(DOW_L[sel]) + ' não tem treino.') + '</p>' +
-      '<p class="contexto">O tendão se adapta no intervalo entre as cargas. Dormir bem conta como treino.</p>';
+      '<p class="contexto">O tendão se adapta no intervalo entre as cargas. Dormir bem conta como treino.</p>' +
+      cartaoCasa(sel);
     if (k !== null) {
       var c = PLANO.semana[k];
       h += '<button class="proximo" data-ir="' + k + '"><span>A seguir, ' + DOW_L[k] + '</span>' +
@@ -229,7 +247,7 @@
   function escadaHTML() {
     var atual = -1;
     PLANO.escada.forEach(function (p, i) { if (estado.hoje >= dia(p.previsto)) atual = i; });
-    return '<h3>Escada de saltos</h3><ol class="escada">' + PLANO.escada.map(function (p, i) {
+    return '<h3>Escada da corda</h3><ol class="escada">' + PLANO.escada.map(function (p, i) {
       var d = dia(p.previsto);
       return '<li' + (i === atual ? ' class="atual"' : '') + '><span class="n num">' + (i + 1) + '</span><span>' +
         '<span class="e-nome">' + esc(p.nome) + '</span><span class="e-data">' +
@@ -251,6 +269,18 @@
     if (s.como) h += '<h3>Como fazer</h3><p>' + esc(s.como) + '</p>';
     if (s.escada) h += escadaHTML();
     if (s.porque) h += '<h3>Por quê</h3><p>' + esc(s.porque) + '</p>';
+    return h;
+  }
+
+  function folhaCasa() {
+    var c = PLANO.emCasa;
+    var h = '<h2 class="num" id="folha-titulo">' + esc(c.nome) + '</h2>' +
+      '<p class="onde">' + esc(c.quando) + '</p>' +
+      '<p class="unica num">' + doseHTML(doseDeCasa()) + '</p>';
+    if (c.regra) h += '<p class="regra">' + esc(c.regra) + '</p>';
+    if (c.como) h += '<h3>Como fazer</h3><p>' + esc(c.como) + '</p>';
+    h += escadaHTML();
+    if (c.porque) h += '<h3>Por quê</h3><p>' + esc(c.porque) + '</p>';
     return h;
   }
 
@@ -348,6 +378,8 @@
       if (alvo) { try { alvo.focus({ preventScroll: true }); } catch (_) { /* sem foco */ } }
     } else if (b.dataset.ir !== undefined) {
       estado.dow = +b.dataset.ir; desenhar(); window.scrollTo(0, 0);
+    } else if (b.dataset.casa) {
+      abrir(folhaCasa());
     } else if (b.classList.contains('item')) {
       var t = PLANO.treinos[b.dataset.treino];
       abrir(folhaItem(t, t.blocos[+b.dataset.b].slots[+b.dataset.s]));

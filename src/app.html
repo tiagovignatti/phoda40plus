@@ -155,6 +155,15 @@ button{
 }
 .proximo .num{font-size:30px;font-weight:800;line-height:1}
 .proximo:active{opacity:.86}
+.casa{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;width:100%;margin-top:28px;
+  padding:14px 18px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--linha-forte);
+}
+.casa:active{background:var(--toque)}
+.casa .c-rot{display:block;font-size:13.5px;line-height:1.3;color:var(--areia-2)}
+.casa .c-nome{display:block;margin-top:2px;font-size:17px;font-weight:600;line-height:1.24}
+.casa .num{font:700 30px/1 var(--f-num);white-space:nowrap}
+.casa + .proximo{margin-top:12px}
 
 /* Objetivo */
 .agora{margin-top:22px}

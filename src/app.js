@@ -94,8 +94,7 @@
       });
       h += '</ol></li>';
     });
-    h += '</ol><p class="fim"><span></span><span class="t">' + total + '</span><span class="txt">fim</span></p>' +
-      '<p class="toque">Toque em um exercício para ver como fazer e por quê.</p></section>';
+    h += '</ol><p class="fim"><span></span><span class="t">' + total + '</span><span class="txt">fim</span></p></section>';
     return h;
   }
 

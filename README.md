@@ -8,17 +8,24 @@ Endereço: https://tiagovignatti.github.io/phoda40plus/
 
 ## Como funciona
 
-- `src/plano.js`: os dados. Treinos, corda em casa e fases do objetivo.
-- `src/app.html` e `src/app.js`: a interface.
+- `src/plano.ts`: os dados. Treinos, corda em casa e fases do objetivo.
+- `src/tipos.ts`: o formato desses dados.
+- `src/app.html`: a página e o estilo. `src/main.ts` é a entrada do código,
+  em TypeScript: `treino.ts` desenha as telas, `folha.ts` cuida da folha de
+  detalhe e `atualizacao.ts` do aviso de versão nova.
 - `src/sw.js` e `src/manifest.webmanifest`: offline e instalação.
-- `build.py`: monta `dist/` com as fontes embutidas e os ícones.
-- `.github/workflows/publicar.yml`: a cada push no `main`, monta o site e envia
-  para o ramo `gh-pages`, que é o que o GitHub Pages serve.
+- `build.py`: monta `dist/`. Junta o código num script só com o esbuild e
+  embute as fontes e os ícones.
+- `.github/workflows/publicar.yml`: a cada push no `main`, confere os tipos,
+  monta o site e envia para o ramo `gh-pages`, que é o que o GitHub Pages
+  serve. Em pull request faz tudo menos publicar.
 
 ## Editar o plano
 
-Edite `src/plano.js` e faça push no `main`. Em cerca de um minuto o site está
+Edite `src/plano.ts` e faça push no `main`. Em cerca de um minuto o site está
 atualizado; na próxima abertura o app mostra “Tem versão nova do plano”.
+Um campo com nome errado ou faltando faz a action falhar na conferência de
+tipos, e o site fica como estava.
 
 - `semana`: qual sessão cai em cada dia (0 = domingo … 6 = sábado).
 - `treinos`: blocos e itens, com os minutos `de` e `ate`. A altura de cada linha
@@ -32,7 +39,8 @@ atualizado; na próxima abertura o app mostra “Tem versão nova do plano”.
 
     npm install
     python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-    .venv/bin/python build.py
+    npm run verificar
+    npm run montar
     python3 -m http.server --directory dist 8000
 
 ## Instalar no iPhone

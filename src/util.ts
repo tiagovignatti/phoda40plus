@@ -1,0 +1,68 @@
+/* Pequenas ferramentas de texto, data e DOM usadas pelas telas. */
+import type { DataISO, DiaDaSemana } from './tipos';
+
+export function um<T extends Element>(seletor: string, raiz: ParentNode = document): T {
+  const el = raiz.querySelector<T>(seletor);
+  if (!el) throw new Error('Elemento ausente: ' + seletor);
+  return el;
+}
+
+const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+
+export function esc(s: string | number): string {
+  return String(s).replace(/[&<>"]/g, (c) => ESCAPES[c] ?? c);
+}
+
+export function maiuscula(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** “3 min” vira número grande com a unidade pequena ao lado. */
+export function doseHTML(d: string): string {
+  const i = d.indexOf(' ');
+  return i < 0 ? esc(d) : esc(d.slice(0, i)) + '<i>' + esc(d.slice(i + 1)) + '</i>';
+}
+
+export const DOW = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'] as const;
+export const DOW_L = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'] as const;
+const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const MES_L = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+/** A semana na tela começa na segunda. */
+export const ORDEM: readonly DiaDaSemana[] = [1, 2, 3, 4, 5, 6, 0];
+const DIA_MS = 864e5;
+
+export function diaDaSemana(d: Date): DiaDaSemana {
+  return d.getDay() as DiaDaSemana;
+}
+
+export function meiaNoite(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+export function dia(iso: DataISO): Date {
+  const [ano, mes, diaDoMes] = iso.split('-').map(Number);
+  return new Date(ano ?? 0, (mes ?? 1) - 1, diaDoMes ?? 1);
+}
+
+/** Dias inteiros de b até a. */
+export function dif(a: Date, b: Date): number {
+  return Math.round((meiaNoite(a).getTime() - meiaNoite(b).getTime()) / DIA_MS);
+}
+
+export function mais(d: Date, n: number): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+}
+
+export function mesCurto(d: Date): string {
+  return MES[d.getMonth()] ?? '';
+}
+
+/** “7 dez” */
+export function curta(d: Date): string {
+  return d.getDate() + ' ' + mesCurto(d);
+}
+
+/** “7 de dezembro” */
+export function longa(d: Date): string {
+  return d.getDate() + ' de ' + (MES_L[d.getMonth()] ?? '');
+}

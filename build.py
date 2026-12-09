@@ -1,10 +1,11 @@
-"""Monta o site em dist/: fontes embutidas, ícones e index.html.
+"""Monta o site em dist/: código empacotado, fontes embutidas, ícones e index.html.
 
 Uso:  npm install && pip install -r requirements.txt && python build.py
 """
 import base64
 import pathlib
 import shutil
+import subprocess
 import tempfile
 
 from fontTools import subset
@@ -32,6 +33,16 @@ def fonte(arquivo):
             "--output-file=" + str(saida),
         ])
         return base64.b64encode(saida.read_bytes()).decode("ascii")
+
+
+def pacote():
+    """Junta os módulos de src/ num script só, a partir de main.ts."""
+    esbuild = RAIZ / "node_modules" / ".bin" / "esbuild"
+    resultado = subprocess.run(
+        [str(esbuild), str(SRC / "main.ts"), "--bundle", "--format=iife",
+         "--target=es2020", "--charset=utf8", "--log-level=warning"],
+        check=True, capture_output=True, encoding="utf-8")
+    return resultado.stdout.rstrip()
 
 
 def icone(lado, escala=1.0, fator=4):
@@ -66,8 +77,7 @@ def montar():
     partes = {
         "__FONTE_NUM__": fonte("big-shoulders/files/big-shoulders-latin-opsz-normal.woff2"),
         "__FONTE_TXT__": fonte("libre-franklin/files/libre-franklin-latin-wght-normal.woff2"),
-        "__PLANO__": (SRC / "plano.js").read_text(encoding="utf-8").rstrip(),
-        "__APP__": (SRC / "app.js").read_text(encoding="utf-8").rstrip(),
+        "__APP__": pacote(),
     }
     for marca, conteudo in partes.items():
         assert marca in html, marca

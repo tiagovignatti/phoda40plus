@@ -4,8 +4,12 @@
    - Datas no formato AAAA-MM-DD.
    - Em cada item, "de" e "ate" são os minutos do treino.
    - "nucleo: true" marca o bloco que não pode faltar (a lombada clara).
+   O formato de cada campo está em tipos.ts; "npm run verificar" acusa
+   um campo com nome errado ou faltando.
    ────────────────────────────────────────────────────────────────── */
-const PLANO = {
+import type { Plano } from './tipos';
+
+export const PLANO: Plano = {
   nome: "Phoda 40+",
 
   /* 0 = domingo … 6 = sábado. Dia sem entrada é descanso. */

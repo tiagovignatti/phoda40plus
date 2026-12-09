@@ -1,15 +1,17 @@
 name: Publicar
 
+# Em pull request, confere e monta o site sem publicar.
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: publicar
+  group: publicar-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,10 +26,14 @@ jobs:
           .venv/bin/pip install --quiet -r requirements.txt
           npm install --no-audit --no-fund
 
+      - name: Conferir os tipos
+        run: npm run verificar
+
       - name: Montar o site
-        run: .venv/bin/python build.py
+        run: npm run montar
 
       - name: Enviar para o ramo gh-pages
+        if: github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

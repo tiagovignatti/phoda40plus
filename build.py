@@ -3,6 +3,7 @@
 Uso:  npm install && pip install -r requirements.txt && python build.py
 """
 import base64
+import json
 import pathlib
 import shutil
 import subprocess
@@ -38,9 +39,11 @@ def fonte(arquivo):
 def pacote():
     """Junta os módulos de src/ num script só, a partir de main.ts."""
     esbuild = RAIZ / "node_modules" / ".bin" / "esbuild"
+    versao = json.loads((RAIZ / "package.json").read_text(encoding="utf-8"))["version"]
     resultado = subprocess.run(
         [str(esbuild), str(SRC / "main.ts"), "--bundle", "--format=iife",
-         "--target=es2020", "--charset=utf8", "--log-level=warning"],
+         "--target=es2020", "--charset=utf8", "--log-level=warning",
+         "--define:__VERSAO__=" + json.dumps(versao)],
         check=True, capture_output=True, encoding="utf-8")
     return resultado.stdout.rstrip()
 

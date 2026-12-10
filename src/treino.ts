@@ -1,8 +1,10 @@
-/* As telas do plano: o treino do dia, na régua de minutos, e a linha do tempo do objetivo. */
+/* As telas de quem entrou: o treino do dia, na régua de minutos, e a linha do
+   tempo do objetivo. Sem plano, as duas mostram um estado vazio. */
 import { abrirFolha, folhaAberta } from './folha';
-import type { DiaDaSemana, Item, Objetivo, Plano, Treino } from './tipos';
+import { inicial } from './modelo';
+import type { DiaDaSemana, Item, Objetivo, Plano, Treino, Usuario } from './tipos';
 import {
-  DOW, DOW_L, ORDEM, curta, dia, diaDaSemana, dif, doseHTML, esc, longa, mais, maiuscula, meiaNoite, mesCurto, um,
+  DOW, DOW_L, ORDEM, aoEnviar, curta, dia, diaDaSemana, dif, doseHTML, esc, focar, longa, mais, maiuscula, meiaNoite, mesCurto, um,
 } from './util';
 
 type Aba = 'treino' | 'objetivo';
@@ -19,11 +21,17 @@ interface Situacao {
   texto: string;
 }
 
-export function iniciarTelas(plano: Plano): void {
-  const agora = new Date();
-  const estado: Estado = { aba: 'treino', hoje: meiaNoite(agora), dow: diaDaSemana(agora) };
-  const tela = um<HTMLElement>('#tela');
+/** O que o plano de um usuário desenha. */
+interface Desenhos {
+  faixaDaSemana(): string;
+  dia(): string;
+  objetivo(): string;
+  folhaItem(letra: string, bloco: number, item: number): string | null;
+  folhaCasa(): string | null;
+  folhaFase(id: string): string | null;
+}
 
+function desenhosDoPlano(plano: Plano, estado: Estado): Desenhos {
   /* ───────── Treino ───────── */
 
   function totalDe(t: Treino): number {
@@ -39,30 +47,26 @@ export function iniciarTelas(plano: Plano): void {
     return DOW_L[d] + ', treino ' + c;
   }
 
-  function telaTreino(): string {
+  function faixaDaSemana(): string {
     const hojeDow = diaDaSemana(estado.hoje);
-    const sel = estado.dow;
-    const eHoje = sel === hojeDow;
-    const cod = plano.semana[sel];
-
-    let h = '<header class="topo"><p class="linha-data"><span>' +
-      esc(maiuscula(eHoje ? DOW_L[sel] + ', ' + longa(estado.hoje) : DOW_L[sel])) + '</span>' +
-      (eHoje ? '<span class="hoje">hoje</span>' : '') + '</p>' +
-      '<div class="semana" role="group" aria-label="Dias da semana">';
+    let h = '<div class="semana" role="group" aria-label="Dias da semana">';
     ORDEM.forEach((d) => {
       const c = plano.semana[d];
       const texto = c ? (c === 'FUT' ? 'Fut' : c) : '·';
       h += '<button class="dia' + (c ? '' : ' folga') + (d === hojeDow ? ' e-hoje' : '') + '" data-dow="' + d +
-        '" aria-pressed="' + (d === sel) + '" aria-label="' + esc(rotuloDoDia(d)) + (d === hojeDow ? ', hoje' : '') + '">' +
+        '" aria-pressed="' + (d === estado.dow) + '" aria-label="' + esc(rotuloDoDia(d)) + (d === hojeDow ? ', hoje' : '') + '">' +
         '<span class="dow" aria-hidden="true">' + DOW[d] + '</span><span class="cod num" aria-hidden="true">' + texto + '</span></button>';
     });
-    h += '</div></header>';
+    return h + '</div>';
+  }
 
+  function telaDoDia(): string {
+    const sel = estado.dow;
+    const cod = plano.semana[sel];
     const treino = cod && cod !== 'FUT' ? plano.treinos[cod] : undefined;
-    if (cod === 'FUT') h += telaFutevolei();
-    else if (treino) h += telaRegua(treino) + cartaoCasa(sel);
-    else h += telaDescanso(sel, eHoje);
-    return h;
+    if (cod === 'FUT') return telaFutevolei();
+    if (treino) return telaRegua(treino) + cartaoCasa(sel);
+    return telaDescanso(sel, sel === diaDaSemana(estado.hoje));
   }
 
   function telaRegua(t: Treino): string {
@@ -274,9 +278,9 @@ export function iniciarTelas(plano: Plano): void {
     return h;
   }
 
-  function folhaCasa(): string {
+  function folhaCasa(): string | null {
     const c = plano.emCasa;
-    if (!c) return '';
+    if (!c) return null;
     let h = '<h2 class="num" id="folha-titulo">' + esc(c.nome) + '</h2>' +
       '<p class="onde">' + esc(c.quando) + '</p>' +
       '<p class="unica num">' + doseHTML(doseDeCasa()) + '</p>';
@@ -306,7 +310,82 @@ export function iniciarTelas(plano: Plano): void {
     return h;
   }
 
-  /* ───────── Desenho e eventos ───────── */
+  return {
+    faixaDaSemana,
+    dia: telaDoDia,
+    objetivo: telaObjetivo,
+    folhaItem(letra, bloco, item) {
+      const t = plano.treinos[letra];
+      const s = t?.blocos[bloco]?.slots[item];
+      return t && s ? folhaItem(t, s) : null;
+    },
+    folhaCasa,
+    folhaFase(id) {
+      const o = plano.objetivos.find((x) => x.id === id);
+      return o ? folhaFase(o) : null;
+    },
+  };
+}
+
+/* ───────── As telas e seus eventos ───────── */
+
+export interface Telas {
+  /** Desenha as telas de um usuário, a partir do dia de hoje. */
+  mostrar(usuario: Usuario, plano: Plano | null): void;
+  esconder(): void;
+}
+
+interface Dependencias {
+  aoAbrirPerfil(): void;
+  /** Liga ao usuário o plano desse código. Devolve o problema, em palavras para a tela, ou null se deu certo. */
+  aoUsarCodigo(codigo: string): Promise<string | null>;
+}
+
+export function criarTelas(deps: Dependencias): Telas {
+  const agora = new Date();
+  const estado: Estado = { aba: 'treino', hoje: meiaNoite(agora), dow: diaDaSemana(agora) };
+  const tela = um<HTMLElement>('#tela');
+  const abas = um<HTMLElement>('.abas');
+  let usuario: Usuario | null = null;
+  let desenhos: Desenhos | null = null;
+
+  function cabecalho(texto: string, eHoje: boolean, resto: string): string {
+    const nome = usuario ? usuario.perfil.nome : '';
+    return '<header class="topo"><div class="linha-data"><p><span>' + esc(texto) + '</span>' +
+      (eHoje ? '<span class="hoje">hoje</span>' : '') + '</p>' +
+      '<button class="eu" data-perfil="1" aria-haspopup="dialog" aria-label="Perfil de ' + esc(nome) + '">' +
+      '<span class="num" aria-hidden="true">' + esc(inicial(nome)) + '</span></button></div>' + resto + '</header>';
+  }
+
+  function dataDeHoje(): string {
+    return maiuscula(DOW_L[diaDaSemana(estado.hoje)] + ', ' + longa(estado.hoje));
+  }
+
+  function telaTreino(): string {
+    if (!desenhos) return cabecalho(dataDeHoje(), false, '') + semPlano();
+    const eHoje = estado.dow === diaDaSemana(estado.hoje);
+    return cabecalho(eHoje ? dataDeHoje() : maiuscula(DOW_L[estado.dow]), eHoje, desenhos.faixaDaSemana()) + desenhos.dia();
+  }
+
+  function telaObjetivo(): string {
+    const topo = cabecalho(dataDeHoje(), false, '');
+    if (desenhos) return topo + desenhos.objetivo();
+    return topo + '<section class="avulso vazio" aria-label="Sem objetivo"><h1 class="num">Sem objetivo</h1>' +
+      '<p class="sub">As fases aparecem aqui quando houver um plano.</p></section>';
+  }
+
+  function semPlano(): string {
+    const nome = usuario ? usuario.perfil.nome : '';
+    return '<section class="avulso vazio" aria-label="Sem plano"><h1 class="num">Sem plano</h1>' +
+      '<p class="sub">' + esc(nome) + ' ainda não tem um plano de treinos.</p>' +
+      '<p class="contexto">O editor de planos chega numa próxima versão.</p>' +
+      '<details class="revela"><summary>Tenho um código de plano</summary>' +
+      '<form class="formulario" data-form="codigo" novalidate>' +
+      '<div class="campo"><label for="codigo">Código de plano</label>' +
+      '<input id="codigo" name="codigo" type="text" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="codigo-erro"></div>' +
+      '<p class="erro" id="codigo-erro" role="alert" hidden></p>' +
+      '<button class="botao" type="button" data-enviar="1">Usar este plano</button></form></details></section>';
+  }
 
   function desenhar(): void {
     tela.innerHTML = estado.aba === 'objetivo' ? telaObjetivo() : telaTreino();
@@ -321,20 +400,27 @@ export function iniciarTelas(plano: Plano): void {
     return valor !== undefined && Number.isInteger(n) && n >= 0 && n <= 6 ? (n as DiaDaSemana) : null;
   }
 
+  function abrir(html: string | null | undefined): void {
+    if (html) abrirFolha(html);
+  }
+
   document.addEventListener('click', (e) => {
+    if (!usuario) return;
     const b = e.target instanceof Element ? e.target.closest<HTMLElement>('button') : null;
     if (!b) return;
     const dados = b.dataset;
     if (dados.aba === 'treino' || dados.aba === 'objetivo') {
       if (estado.aba !== dados.aba) { estado.aba = dados.aba; desenhar(); }
       window.scrollTo(0, 0);
+    } else if (dados.perfil) {
+      deps.aoAbrirPerfil();
     } else if (dados.dow !== undefined) {
       const d = diaDoBotao(dados.dow);
       if (d === null) return;
       estado.dow = d;
       desenhar();
       const alvo = tela.querySelector<HTMLElement>('.dia[aria-pressed="true"]');
-      if (alvo) { try { alvo.focus({ preventScroll: true }); } catch { /* sem foco */ } }
+      if (alvo) focar(alvo);
     } else if (dados.ir !== undefined) {
       const d = diaDoBotao(dados.ir);
       if (d === null) return;
@@ -342,29 +428,61 @@ export function iniciarTelas(plano: Plano): void {
       desenhar();
       window.scrollTo(0, 0);
     } else if (dados.casa) {
-      abrirFolha(folhaCasa());
+      abrir(desenhos?.folhaCasa());
     } else if (b.classList.contains('item')) {
-      const t = plano.treinos[dados.treino ?? ''];
-      const s = t?.blocos[Number(dados.b)]?.slots[Number(dados.s)];
-      if (t && s) abrirFolha(folhaItem(t, s));
+      abrir(desenhos?.folhaItem(dados.treino ?? '', Number(dados.b), Number(dados.s)));
     } else if (dados.fase) {
-      const o = plano.objetivos.find((x) => x.id === dados.fase);
-      if (o) abrirFolha(folhaFase(o));
+      abrir(desenhos?.folhaFase(dados.fase));
     }
   });
 
+  aoEnviar('codigo', (form) => {
+    if (!usuario) return;
+    const campo = um<HTMLInputElement>('input[name="codigo"]', form);
+    const erro = um<HTMLElement>('.erro', form);
+    void deps.aoUsarCodigo(campo.value).then((problema) => {
+      if (!problema || !form.isConnected) return;
+      erro.textContent = problema;
+      erro.hidden = false;
+      campo.setAttribute('aria-invalid', 'true');
+      focar(campo);
+    });
+  });
+
   /* O app fica aberto por dias na tela de início: confere a data ao voltar. */
-  function conferirData(): void {
+  function virouODia(): boolean {
     const hoje = meiaNoite(new Date());
-    if (hoje.getTime() === estado.hoje.getTime()) return;
+    if (hoje.getTime() === estado.hoje.getTime()) return false;
     const estavaHoje = estado.dow === diaDaSemana(estado.hoje);
     estado.hoje = hoje;
     if (estavaHoje) estado.dow = diaDaSemana(hoje);
-    if (!folhaAberta()) desenhar();
+    return true;
+  }
+  function conferirData(): void {
+    if (virouODia() && usuario && !folhaAberta()) desenhar();
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirData(); });
   window.addEventListener('pageshow', conferirData);
   window.setInterval(conferirData, 60000);
 
-  desenhar();
+  return {
+    mostrar(quem, plano) {
+      const mesmoUsuario = usuario?.id === quem.id;
+      usuario = quem;
+      virouODia();
+      if (!mesmoUsuario) {
+        estado.aba = 'treino';
+        estado.dow = diaDaSemana(estado.hoje);
+      }
+      desenhos = plano ? desenhosDoPlano(plano, estado) : null;
+      abas.hidden = false;
+      desenhar();
+    },
+    esconder() {
+      usuario = null;
+      desenhos = null;
+      abas.hidden = true;
+      tela.innerHTML = '';
+    },
+  };
 }

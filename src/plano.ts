@@ -10,7 +10,8 @@
 import type { Plano } from './tipos';
 
 export const PLANO: Plano = {
-  nome: "Phoda 40+",
+  id: "tiago",
+  nome: "Treinos do Tiago",
 
   /* 0 = domingo … 6 = sábado. Dia sem entrada é descanso. */
   semana: { 1: "A", 3: "B", 4: "FUT", 5: "C" },

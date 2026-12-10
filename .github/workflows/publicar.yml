@@ -1,6 +1,6 @@
 name: Publicar
 
-# Em pull request, confere e monta o site sem publicar.
+# Em pull request, confere, monta e testa o site sem publicar.
 on:
   push:
     branches: [main]
@@ -31,6 +31,12 @@ jobs:
 
       - name: Montar o site
         run: npm run montar
+
+      - name: Navegadores de teste
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Testar
+        run: npm run testar
 
       - name: Enviar para o ramo gh-pages
         if: github.event_name != 'pull_request'

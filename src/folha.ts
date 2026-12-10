@@ -1,5 +1,5 @@
-/* A folha que sobe do rodapé com o detalhe de um item. */
-import { um } from './util';
+/* A folha que sobe do rodapé: detalhe de um item do treino, de uma fase ou do perfil. */
+import { focar, um } from './util';
 
 const folha = um<HTMLElement>('.folha');
 const fundo = um<HTMLElement>('.fundo');
@@ -10,10 +10,6 @@ let relogioFechar: number | undefined;
 
 function semMovimento(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-function focar(el: HTMLElement): void {
-  try { el.focus({ preventScroll: true }); } catch { el.focus(); }
 }
 
 export function folhaAberta(): boolean {
@@ -33,6 +29,14 @@ export function abrirFolha(html: string): void {
   void folha.offsetHeight;
   folha.classList.add('on');
   fundo.classList.add('on');
+  focar(folha);
+}
+
+/** Troca o conteúdo de uma folha já aberta, por exemplo para pedir uma confirmação. */
+export function trocarFolha(html: string): void {
+  if (folha.hidden) { abrirFolha(html); return; }
+  conteudo.innerHTML = html;
+  folha.scrollTop = 0;
   focar(folha);
 }
 
@@ -90,13 +94,26 @@ folha.addEventListener('touchend', () => {
 fundo.addEventListener('click', fecharFolha);
 um<HTMLElement>('.fechar', folha).addEventListener('click', fecharFolha);
 
+/** O que recebe foco dentro da folha, na ordem da tela. */
+function focaveis(): HTMLElement[] {
+  return Array.from(folha.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, summary'))
+    .filter((el) => !el.hasAttribute('disabled') && el.getClientRects().length > 0);
+}
+
 document.addEventListener('keydown', (e) => {
   if (folha.hidden) return;
   if (e.key === 'Escape') {
     e.preventDefault();
     fecharFolha();
   } else if (e.key === 'Tab') {
-    e.preventDefault();
-    focar(um<HTMLElement>('.fechar', folha));
+    /* O foco dá a volta dentro da folha, sem escapar para a página atrás dela. */
+    const lista = focaveis();
+    const primeiro = lista[0];
+    const ultimo = lista[lista.length - 1];
+    if (!primeiro || !ultimo) { e.preventDefault(); return; }
+    const atual = document.activeElement;
+    const fora = !(atual instanceof HTMLElement) || !lista.includes(atual);
+    if (e.shiftKey && (fora || atual === primeiro)) { e.preventDefault(); focar(ultimo); }
+    else if (!e.shiftKey && (fora || atual === ultimo)) { e.preventDefault(); focar(primeiro); }
   }
 });

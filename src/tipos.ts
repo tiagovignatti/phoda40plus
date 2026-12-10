@@ -1,4 +1,5 @@
-/* Formato dos dados do app. O plano de treinos fica em plano.ts. */
+/* Formato dos dados do app: o plano de treinos (plano.ts) e o documento de
+   cada usuário, que fica guardado no aparelho (modelo.ts e armazem.ts). */
 
 /** 0 = domingo … 6 = sábado, como em Date.getDay(). */
 export type DiaDaSemana = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -109,6 +110,8 @@ export interface ObjetivoAberto extends BaseDoObjetivo {
 export type Objetivo = ObjetivoComDatas | ObjetivoAberto;
 
 export interface Plano {
+  /** Também é o código que liga este plano a um usuário. Só letras minúsculas, números e hífen. */
+  id: string;
   nome: string;
   /** Qual sessão cai em cada dia: a letra de um treino ou "FUT". Dia sem entrada é descanso. */
   semana: Partial<Record<DiaDaSemana, string>>;
@@ -118,4 +121,36 @@ export interface Plano {
   escada: Degrau[];
   semaforo: Semaforo;
   objetivos: Objetivo[];
+}
+
+/** De onde vem o plano de um usuário. Hoje só existem os planos que vêm com o app. */
+export interface RefPlano {
+  origem: 'embutido';
+  /** O id de um dos planos de planos.ts. */
+  id: string;
+}
+
+/** O documento de um usuário. Mudou o formato? Suba VERSAO_DO_DOCUMENTO e
+    ensine migrar(), em modelo.ts, a converter o formato antigo. */
+export interface Usuario {
+  versao: 1;
+  /** Aleatório, criado no aparelho. Não muda nem quando o nome muda. */
+  id: string;
+  perfil: {
+    nome: string;
+    /** Data e hora ISO, em UTC. */
+    criadoEm: string;
+  };
+  /** null: ainda sem plano. */
+  plano: RefPlano | null;
+  atualizadoEm: string;
+}
+
+/** O conteúdo de um arquivo de backup. */
+export interface Backup {
+  app: 'phoda40plus';
+  tipo: 'usuario';
+  formato: 1;
+  exportadoEm: string;
+  usuario: Usuario;
 }

@@ -7,6 +7,11 @@ export function um<T extends Element>(seletor: string, raiz: ParentNode = docume
   return el;
 }
 
+/** Põe o foco num elemento sem rolar a página até ele. */
+export function focar(el: HTMLElement): void {
+  try { el.focus({ preventScroll: true }); } catch { el.focus(); }
+}
+
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 
 export function esc(s: string | number): string {
@@ -65,4 +70,26 @@ export function curta(d: Date): string {
 /** “7 de dezembro” */
 export function longa(d: Date): string {
   return d.getDate() + ' de ' + (MES_L[d.getMonth()] ?? '');
+}
+
+/** Liga os formulários com data-form="nome" a uma função: no botão marcado
+    com data-enviar e na tecla Enter dos campos. Não depende do envio nativo
+    do navegador, que um quadro isolado (a prévia da página dentro de outro
+    app, por exemplo) pode bloquear. */
+export function aoEnviar(nome: string, tratar: (form: HTMLFormElement) => void): void {
+  const formDe = (alvo: EventTarget | null): HTMLFormElement | null =>
+    (alvo instanceof Element ? alvo.closest<HTMLFormElement>('form[data-form="' + nome + '"]') : null);
+  document.addEventListener('submit', (e) => { if (formDe(e.target)) e.preventDefault(); });
+  document.addEventListener('click', (e) => {
+    const botao = e.target instanceof Element ? e.target.closest('button[data-enviar]') : null;
+    const form = formDe(botao);
+    if (form) tratar(form);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing || !(e.target instanceof HTMLInputElement)) return;
+    const form = formDe(e.target);
+    if (!form) return;
+    e.preventDefault();
+    tratar(form);
+  });
 }

@@ -66,11 +66,18 @@ button{
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 #app{max-width:520px;margin:0 auto;padding:0 16px calc(var(--tab-h) + var(--sab) + 36px)}
+#tela:focus-visible{outline:none}
 
 /* Cabeçalho e semana */
 .topo{padding-top:14px}
-.linha-data{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px;color:var(--areia-2)}
+.linha-data{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.linha-data p{display:flex;align-items:baseline;gap:10px;min-width:0;font-size:15px;color:var(--areia-2)}
 .linha-data .hoje{color:var(--ceu);font-weight:600}
+/* O círculo com a inicial é o usuário, aqui e na tela de entrada. */
+.eu{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-9px -6px -9px 0;border-radius:50%}
+.eu span,.rosto{display:grid;place-items:center;border-radius:50%;box-shadow:inset 0 0 0 1px var(--linha-forte);font:700 17px/1 var(--f-num)}
+.eu span{width:32px;height:32px}
+.eu:active span{background:var(--toque)}
 .semana{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}
 .dia{
   position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
@@ -163,6 +170,55 @@ button{
 .casa .c-nome{display:block;margin-top:2px;font-size:17px;font-weight:600;line-height:1.24}
 .casa .num{font:700 30px/1 var(--f-num);white-space:nowrap}
 .casa + .proximo{margin-top:12px}
+
+/* Entrada e formulários */
+.entrada{padding-top:48px}
+.marca{font:800 62px/.88 var(--f-num)}
+.alerta{margin-top:18px;padding:13px 15px;border-radius:14px;background:rgba(234,223,200,.09);font-size:15px;line-height:1.4}
+.usuarios{margin-top:28px;border-bottom:1px solid var(--linha)}
+.usuario{
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px;
+  width:100%;min-height:68px;padding:10px 0;border-top:1px solid var(--linha);
+}
+.usuario:active{background:var(--toque)}
+.rosto{width:44px;height:44px;font-size:22px}
+.u-nome{font-size:19px;font-weight:600;line-height:1.24;overflow-wrap:anywhere}
+.botao{
+  display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;margin-top:20px;padding:12px 18px;
+  border-radius:16px;background:var(--areia);color:var(--mar);font-size:16.5px;font-weight:600;text-align:center;
+}
+.botao:active{opacity:.86}
+.botao[disabled]{opacity:.5}
+.botao.contorno{background:none;color:var(--areia);box-shadow:inset 0 0 0 1px var(--linha-forte)}
+.botao.contorno:active{opacity:1;background:var(--toque)}
+.botao-texto{
+  display:inline-flex;align-items:center;min-height:44px;margin-top:10px;font-size:15.5px;font-weight:600;
+  text-decoration:underline;text-decoration-color:var(--linha-forte);text-underline-offset:4px;
+}
+.botao-texto:active{opacity:.7}
+.formulario{margin-top:26px}
+.campo label{display:block;font-size:13.5px;color:var(--areia-2)}
+.campo input{
+  display:block;width:100%;height:54px;margin:6px 0 0;padding:0 16px;border:0;border-radius:14px;
+  background:none;box-shadow:inset 0 0 0 1px var(--linha-forte);color:var(--areia);
+  font:500 17px/1.2 var(--f-txt);caret-color:var(--ceu);-webkit-appearance:none;appearance:none;
+}
+.campo input:focus,.campo input[aria-invalid="true"]{outline:none;box-shadow:inset 0 0 0 2px var(--areia)}
+.erro{margin-top:8px;font-size:14.5px;font-weight:600;line-height:1.4}
+.revela{margin-top:12px}
+.revela summary{
+  display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15.5px;font-weight:600;cursor:pointer;
+  list-style:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;
+}
+.revela summary::-webkit-details-marker{display:none}
+.revela summary::before{content:"+";width:14px;font:600 22px/1 var(--f-num);color:var(--areia-2);text-align:center}
+.revela[open] summary::before{content:"\2212"}
+.revela .campo{margin-top:4px}
+.vazio .sub{margin-top:18px}
+.vazio .revela{margin-top:20px}
+.vazio .formulario{margin-top:0}
+.importar .erro{margin-top:2px}
+.entrada .miudo{margin-top:20px}
 
 /* Objetivo */
 .agora{margin-top:22px}
@@ -258,6 +314,13 @@ button{
 .escada li.atual .n{color:var(--areia)}
 .escada li.atual .e-data{color:var(--ceu);font-weight:600}
 .miudo{margin-top:10px;font-size:13.5px;line-height:1.42;color:var(--areia-2)}
+.acoes{margin-top:22px;border-bottom:1px solid var(--linha)}
+.acoes button{display:block;width:100%;padding:15px 0;border-top:1px solid var(--linha);font-size:16.5px;font-weight:600}
+.acoes button:active{background:var(--toque)}
+.acoes small{display:block;margin-top:3px;font-size:13.5px;font-weight:400;line-height:1.42;color:var(--areia-2)}
+.estado{margin-top:12px;font-size:14.5px;font-weight:600;overflow-wrap:anywhere}
+.estado:empty{display:none}
+.dupla{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 
 /* Aviso de versão nova */
 .aviso{
@@ -281,9 +344,9 @@ button{
 </style>
 </head>
 <body>
-<div id="app"><main id="tela"></main></div>
+<div id="app"><main id="tela" tabindex="-1"></main></div>
 
-<nav class="abas" aria-label="Seções">
+<nav class="abas" aria-label="Seções" hidden>
   <div>
     <button class="aba" data-aba="treino" aria-current="page">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 3v18M9 5h10M9 9.67h5M9 14.33h10M9 19h5"/></svg>
@@ -306,7 +369,7 @@ button{
 </section>
 
 <div class="aviso" role="status" hidden>
-  <span>Tem versão nova do plano.</span>
+  <span>Tem versão nova do app.</span>
   <button type="button">Atualizar</button>
 </div>
 

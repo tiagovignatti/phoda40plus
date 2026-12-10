@@ -222,9 +222,11 @@ test.describe('backup', () => {
     const arquivo = { name: 'phoda40plus-tiago-2026-12-08.json', mimeType: 'application/json', buffer: Buffer.from(antigo) };
     await abrir(page);
 
-    /* Na entrada ele não basta: falta o email. */
+    /* Na entrada ele não basta: falta o email. O aviso não apaga o que já foi digitado. */
+    await page.getByLabel('Email').fill('rascunho@exemplo.com');
     await page.locator('#tela input[type="file"]').setInputFiles(arquivo);
     await expect(page.getByRole('alert').filter({ hasText: 'Esse backup é de antes do login por email. Entre na sua conta e importe pelo perfil.' })).toBeVisible();
+    await expect(page.getByLabel('Email')).toHaveValue('rascunho@exemplo.com');
 
     await criarUsuario(page, 'Tiago');
     await expect(page.getByRole('heading', { name: 'Sem plano' })).toBeVisible();

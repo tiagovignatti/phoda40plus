@@ -108,6 +108,15 @@ export function criarEntrada(deps: Dependencias): Entrada {
     }
   }
 
+  /** Mostra uma mensagem de erro sem redesenhar a tela, para não apagar o que
+      a pessoa já digitou. Sem o lugar da mensagem na tela, redesenha. */
+  function avisar(seletor: string, texto: string): void {
+    const lugar = tela.querySelector<HTMLElement>(seletor);
+    if (!lugar) { desenhar(); return; }
+    lugar.textContent = texto;
+    lugar.hidden = !texto;
+  }
+
   function irPara(novo: Modo, foco?: string): void {
     modo = novo;
     desenhar();
@@ -195,7 +204,7 @@ export function criarEntrada(deps: Dependencias): Entrada {
       }
     } catch (motivo) {
       avisoDoGoogle = motivo instanceof ErroDeFormato ? motivo.message : 'Não deu para entrar com o Google. Tente de novo.';
-      if (ativa) desenhar();
+      if (ativa) avisar('#google-erro', avisoDoGoogle);
     }
   }
 
@@ -212,7 +221,7 @@ export function criarEntrada(deps: Dependencias): Entrada {
       await guardarEEntrar(ocupado ? { ...lido.usuario, id: novoId() } : lido.usuario);
     } catch (motivo) {
       avisoDoArquivo = motivo instanceof ErroDeFormato ? motivo.message : 'Não deu para ler esse arquivo.';
-      if (ativa) desenhar();
+      if (ativa) avisar('.importar .erro', avisoDoArquivo);
     }
   }
 

@@ -3,7 +3,7 @@
    Para mudar um treino ou uma fase, edite aqui e publique de novo.
    - Datas no formato AAAA-MM-DD.
    - Em cada item, "de" e "ate" são os minutos do treino.
-   - "nucleo: true" marca o bloco que não pode faltar (a lombada clara).
+   - "nucleo: true" marca o bloco que não pode faltar (aparece como “essencial”).
    O formato de cada campo está em tipos.ts; "npm run verificar" acusa
    um campo com nome errado ou faltando.
    ────────────────────────────────────────────────────────────────── */

@@ -6,7 +6,7 @@ sem rede e segue a data do aparelho.
 
 Endereço: https://tiagovignatti.github.io/phoda40plus/
 
-Versão 0.2.0. O número fica em `package.json` e aparece na folha de perfil.
+Versão 0.3.0. O número fica em `package.json` e aparece na folha de perfil.
 
 ## Usuários
 
@@ -28,6 +28,20 @@ no IndexedDB do navegador. A sessão fica lembrada até a pessoa tocar em
 No iPhone, o app instalado na Tela de Início e o Safari guardam dados em
 lugares separados: crie o usuário dentro do app instalado.
 
+## Aparência
+
+O app usa o que o aparelho já tem, para parecer um app dele:
+
+- Claro ou escuro, conforme o aparelho.
+- As fontes do sistema. No iPhone, San Francisco, com a variante redonda nos
+  títulos e nos números. Nenhuma fonte vai junto com o app.
+- No iPhone, o tamanho do texto segue Ajustes > Tela e Brilho > Tamanho do
+  Texto, até um limite que as telas aguentam. Um teste confere a tela mais
+  estreita com o maior tamanho.
+- Uma cor de destaque só, `--destaque` em `src/app.html`, para o que é “hoje”,
+  para a seleção e para a ação principal. As cores do claro e do escuro ficam
+  no começo desse arquivo. O ícone usa o mesmo verde, em `build.py`.
+
 ## Como funciona
 
 - `src/plano.ts`: os dados do plano. Treinos, corda em casa e fases do objetivo.
@@ -45,7 +59,7 @@ lugares separados: crie o usuário dentro do app instalado.
   e `atualizacao.ts` o aviso de versão nova.
 - `src/sw.js` e `src/manifest.webmanifest`: offline e instalação.
 - `build.py`: monta `dist/`. Junta o código num script só com o esbuild e
-  embute as fontes e os ícones.
+  desenha os ícones.
 - `testes/`: testes automáticos. `logica/` roda no Node; `navegador/` abre o
   site montado, em tamanho de iPhone.
 - `.github/workflows/publicar.yml`: a cada push no `main`, confere os tipos,
@@ -61,8 +75,9 @@ Um campo com nome errado, um minuto fora de sequência ou uma data inválida faz
 a action falhar, e o site fica como estava.
 
 - `semana`: qual sessão cai em cada dia (0 = domingo … 6 = sábado).
-- `treinos`: blocos e itens, com os minutos `de` e `ate`. A altura de cada linha
-  na tela vem daí: 1 minuto = 20 px.
+- `treinos`: blocos e itens, com os minutos `de` e `ate`. O minuto em que cada
+  exercício começa aparece à esquerda dele. O bloco com `nucleo: true` aparece
+  marcado como “essencial”.
 - `emCasa`: a sessão de corda em casa e os dias em que ela aparece.
 - `escada`: os degraus da corda e a data prevista de cada um.
 - `objetivos`: as fases, com `inicio` e `fim` em `AAAA-MM-DD`. Fase com
@@ -85,6 +100,11 @@ Para os testes, uma vez: `npx playwright install chromium webkit`. Depois:
 Abra o endereço no Safari, toque em Compartilhar e depois em Adicionar à Tela
 de Início. Abra uma vez com rede; daí em diante funciona offline.
 
+Um ícone criado antes da versão 0.3.0 pode continuar com a barra de status
+antiga, que no tema claro aparece como uma faixa preta no alto. Para ganhar a
+barra nova, remova o ícone e adicione de novo. Exporte o backup antes: ao
+remover o ícone, o iOS pode apagar os dados guardados no app.
+
 ## Notas
 
 - O repositório e o site são públicos. A página pede aos buscadores que não a
@@ -94,5 +114,3 @@ de Início. Abra uma vez com rede; daí em diante funciona offline.
   outro projeto desse endereço consegue ler os dados deste app.
 - Mudar o app de endereço muda a origem: os usuários não vão junto. Exporte o
   backup antes e importe no endereço novo.
-- Fontes Big Shoulders e Libre Franklin, licença SIL Open Font License 1.1,
-  instaladas pelo npm (`@fontsource-variable`).

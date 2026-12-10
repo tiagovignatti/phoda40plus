@@ -4,7 +4,7 @@ import { pedirPermanencia, type Armazem } from './armazem';
 import { ErroDeFormato, deBackup, inicial, limparNome, nomeLivre, novoUsuario, problemaNoNome, TAMANHO_MAXIMO_DO_NOME } from './modelo';
 import { normalizarCodigo, planoPorCodigo } from './planos';
 import type { RefPlano, Usuario } from './tipos';
-import { aoEnviar, esc, focar, um } from './util';
+import { SETA, aoEnviar, esc, focar, um } from './util';
 
 export interface Entrada {
   mostrar(): Promise<void>;
@@ -25,7 +25,7 @@ export function criarEntrada(deps: Dependencias): Entrada {
   let avisoDoArquivo = '';
 
   function topo(pergunta: string): string {
-    return '<h1 class="marca num" id="entrada-titulo">Phoda 40+</h1><p class="sub">' + esc(pergunta) + '</p>' +
+    return '<h1 class="marca" id="entrada-titulo">Phoda 40+</h1><p class="pergunta">' + esc(pergunta) + '</p>' +
       (deps.armazem.duravel ? '' :
         '<p class="alerta">Este navegador não deixou guardar dados. O que for criado aqui some quando a página fechar.</p>');
   }
@@ -42,9 +42,9 @@ export function criarEntrada(deps: Dependencias): Entrada {
     return '<section class="entrada" aria-labelledby="entrada-titulo">' + topo('Quem vai treinar?') +
       '<ul class="usuarios">' + usuarios.map((u) =>
         '<li><button class="usuario" type="button" data-entrar="' + esc(u.id) + '">' +
-        '<span class="rosto num" aria-hidden="true">' + esc(inicial(u.perfil.nome)) + '</span>' +
-        '<span class="u-nome">' + esc(u.perfil.nome) + '</span></button></li>').join('') + '</ul>' +
-      '<button class="botao contorno" type="button" data-entrada="novo">Criar usuário</button>' +
+        '<span class="rosto" aria-hidden="true">' + esc(inicial(u.perfil.nome)) + '</span>' +
+        '<span class="u-nome">' + esc(u.perfil.nome) + '</span>' + SETA + '</button></li>').join('') + '</ul>' +
+      '<button class="botao suave" type="button" data-entrada="novo">Criar usuário</button>' +
       importar() + RODAPE + '</section>';
   }
 

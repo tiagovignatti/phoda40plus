@@ -22,7 +22,16 @@ export function maiuscula(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** “3 min” vira número grande com a unidade pequena ao lado. */
+/** A seta à direita das linhas que abrem alguma coisa. */
+export const SETA = '<svg class="seta" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>';
+
+/** “Bom dia”, “Boa tarde” ou “Boa noite”, pela hora do aparelho. */
+export function saudacao(d: Date): string {
+  const h = d.getHours();
+  return h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite';
+}
+
+/** “3 min” vira número em destaque com a unidade pequena ao lado. */
 export function doseHTML(d: string): string {
   const i = d.indexOf(' ');
   return i < 0 ? esc(d) : esc(d.slice(0, i)) + '<i>' + esc(d.slice(i + 1)) + '</i>';

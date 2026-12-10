@@ -1,10 +1,11 @@
-/* As telas de quem entrou: o treino do dia, na régua de minutos, e a linha do
+/* As telas de quem entrou: o treino do dia, em listas por bloco, e a linha do
    tempo do objetivo. Sem plano, as duas mostram um estado vazio. */
 import { abrirFolha, folhaAberta } from './folha';
 import { inicial } from './modelo';
 import type { DiaDaSemana, Item, Objetivo, Plano, Treino, Usuario } from './tipos';
 import {
-  DOW, DOW_L, ORDEM, aoEnviar, curta, dia, diaDaSemana, dif, doseHTML, esc, focar, longa, mais, maiuscula, meiaNoite, mesCurto, um,
+  DOW, DOW_L, ORDEM, SETA, aoEnviar, curta, dia, diaDaSemana, dif, doseHTML, esc, focar, longa, mais, maiuscula, meiaNoite, mesCurto,
+  saudacao, um,
 } from './util';
 
 type Aba = 'treino' | 'objetivo';
@@ -14,6 +15,8 @@ interface Estado {
   hoje: Date;
   /** O dia escolhido na faixa da semana. */
   dow: DiaDaSemana;
+  /** A saudação que está na tela, para trocar quando a manhã vira tarde. */
+  saudacao: string;
 }
 
 interface Situacao {
@@ -55,7 +58,8 @@ function desenhosDoPlano(plano: Plano, estado: Estado): Desenhos {
       const texto = c ? (c === 'FUT' ? 'Fut' : c) : '·';
       h += '<button class="dia' + (c ? '' : ' folga') + (d === hojeDow ? ' e-hoje' : '') + '" data-dow="' + d +
         '" aria-pressed="' + (d === estado.dow) + '" aria-label="' + esc(rotuloDoDia(d)) + (d === hojeDow ? ', hoje' : '') + '">' +
-        '<span class="dow" aria-hidden="true">' + DOW[d] + '</span><span class="cod num" aria-hidden="true">' + texto + '</span></button>';
+        '<span class="dow" aria-hidden="true">' + DOW[d] + '</span>' +
+        '<span class="cod' + (texto.length > 1 ? ' longo' : '') + '" aria-hidden="true">' + texto + '</span></button>';
     });
     return h + '</div>';
   }
@@ -65,36 +69,39 @@ function desenhosDoPlano(plano: Plano, estado: Estado): Desenhos {
     const cod = plano.semana[sel];
     const treino = cod && cod !== 'FUT' ? plano.treinos[cod] : undefined;
     if (cod === 'FUT') return telaFutevolei();
-    if (treino) return telaRegua(treino) + cartaoCasa(sel);
+    if (treino) return telaTreino(treino) + cartaoCasa(sel);
     return telaDescanso(sel, sel === diaDaSemana(estado.hoje));
   }
 
-  function telaRegua(t: Treino): string {
-    const total = totalDe(t);
-    let h = '<section aria-label="Treino ' + esc(t.letra) + '">' +
-      '<div class="cab"><h1>Treino ' + esc(t.letra) + '</h1>' +
-      '<p class="total">' + total + '<small>min</small></p></div>' +
+  /** O título do dia escolhido, com “hoje” ou o nome do dia ao lado. */
+  function cabDoDia(titulo: string, minutos = 0): string {
+    const eHoje = estado.dow === diaDaSemana(estado.hoje);
+    return '<div class="cab"><h1>' + esc(titulo) + '</h1>' +
+      (eHoje ? '<span class="selo">hoje</span>' : '<span class="quando">' + DOW_L[estado.dow] + '</span>') +
+      (minutos ? '<p class="total"><b>' + minutos + '</b> min</p>' : '') + '</div>';
+  }
+
+  /* Cada bloco é uma lista. À esquerda de cada exercício, o minuto do treino
+     em que ele começa. O “como fazer” fica na folha, a um toque. */
+  function telaTreino(t: Treino): string {
+    let h = '<section aria-label="Treino ' + esc(t.letra) + '">' + cabDoDia('Treino ' + t.letra, totalDe(t)) +
       '<p class="sub">' + esc(t.titulo) + '</p>' +
       (t.contexto ? '<p class="contexto">' + esc(t.contexto) + '</p>' : '') +
-      '<ol class="regua">';
+      '<ol class="blocos">';
     t.blocos.forEach((b, bi) => {
-      h += '<li class="bloco' + (b.nucleo ? ' nucleo' : '') + '"><div class="lombada"><span>' + esc(b.nome) + '</span></div><ol>';
+      h += '<li><h2 class="b-cab"><span>' + esc(b.nome) + '</span>' +
+        (b.nucleo ? '<span class="essencial">essencial</span>' : '') + '</h2><ol class="lista">';
       b.slots.forEach((s, si) => {
-        const m = s.ate - s.de;
-        const linhas = m >= 12 ? 4 : m >= 8 ? 3 : m >= 5 ? 2 : 0;
-        h += '<li><button class="item" style="--m:' + m + '" data-treino="' + esc(t.letra) + '" data-b="' + bi + '" data-s="' + si + '" aria-haspopup="dialog">' +
-          '<span class="t" aria-hidden="true">' + s.de + '</span>' +
-          '<span class="corpo"><span class="nome">' + esc(s.nome) + '</span>' +
-          (linhas && s.como ? '<span class="dica" style="--l:' + linhas + '">' + esc(s.como) + '</span>' : '') + '</span>' +
-          '<span class="dose' + (s.dose.length > 1 ? ' varias' : '') + (s.dose.length > 2 ? ' tres' : '') + '">' +
-          s.dose.map((d) => '<span>' + doseHTML(d) + '</span>').join('') +
-          (s.nota ? '<small>' + esc(s.nota) + '</small>' : '') + '</span>' +
+        h += '<li><button class="item" data-treino="' + esc(t.letra) + '" data-b="' + bi + '" data-s="' + si + '" aria-haspopup="dialog">' +
+          '<span class="t" aria-hidden="true">' + s.de + '\u2032</span>' +
+          '<span class="nome">' + esc(s.nome) + '</span>' +
+          '<span class="dose">' + s.dose.map((d) => '<span>' + doseHTML(d) + '</span>').join('') +
+          (s.nota ? '<small>' + esc(s.nota) + '</small>' : '') + '</span>' + SETA +
           '<span class="sr">, minutos ' + s.de + ' a ' + s.ate + '</span></button></li>';
       });
       h += '</ol></li>';
     });
-    h += '</ol><p class="fim"><span></span><span class="t">' + total + '</span><span class="txt">fim</span></p></section>';
-    return h;
+    return h + '</ol></section>';
   }
 
   /* A sessão de casa aparece nos dias marcados em plano.emCasa. */
@@ -108,16 +115,15 @@ function desenhosDoPlano(plano: Plano, estado: Estado): Desenhos {
     const c = plano.emCasa;
     if (!c || !c.dias.includes(d)) return '';
     const opcional = (c.opcional ?? []).includes(d);
-    return '<button class="casa" data-casa="1" aria-haspopup="dialog"><span>' +
-      '<span class="c-rot">' + (opcional ? 'Em casa, opcional' : 'Em casa') + '</span>' +
-      '<span class="c-nome">' + esc(c.nome) + '</span></span>' +
-      '<span class="num">' + doseHTML(doseDeCasa()) + '</span></button>';
+    return '<h2 class="b-cab">' + (opcional ? 'Em casa, opcional' : 'Em casa') + '</h2>' +
+      '<button class="casa" data-casa="1" aria-haspopup="dialog"><span class="c-nome">' + esc(c.nome) + '</span>' +
+      '<span class="dose">' + doseHTML(doseDeCasa()) + '</span>' + SETA + '</button>';
   }
 
   function telaFutevolei(): string {
     const f = plano.futevolei;
-    return '<section class="avulso" aria-label="' + esc(f.titulo) + '"><h1 class="num">' + esc(f.titulo) + '</h1>' +
-      '<p class="hora num">' + esc(f.hora) + '<small>' + esc(f.resumo) + '</small></p>' +
+    return '<section aria-label="' + esc(f.titulo) + '">' + cabDoDia(f.titulo) +
+      '<p class="hora">' + esc(f.hora) + '<small>' + esc(f.resumo) + '</small></p>' +
       '<ul class="notas">' + f.notas.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></section>' +
       semaforo();
   }
@@ -132,14 +138,14 @@ function desenhosDoPlano(plano: Plano, estado: Estado): Desenhos {
 
   function telaDescanso(sel: DiaDaSemana, eHoje: boolean): string {
     const k = proximaSessao(sel);
-    let h = '<section class="avulso" aria-label="Descanso"><h1 class="num">Descanso</h1>' +
+    let h = '<section aria-label="Descanso">' + cabDoDia('Descanso') +
       '<p class="sub">' + (eHoje ? 'Hoje não tem treino.' : maiuscula(DOW_L[sel]) + ' não tem treino.') + '</p>' +
       '<p class="contexto">O tendão se adapta no intervalo entre as cargas. Dormir bem conta como treino.</p>' +
       cartaoCasa(sel);
     if (k !== null) {
       const c = plano.semana[k] ?? '';
-      h += '<button class="proximo" data-ir="' + k + '"><span>A seguir, ' + DOW_L[k] + '</span>' +
-        '<span class="num">' + (c === 'FUT' ? esc(plano.futevolei.titulo) : 'Treino ' + esc(c)) + '</span></button>';
+      h += '<button class="proximo" data-ir="' + k + '"><span><span class="c-rot">A seguir, ' + DOW_L[k] + '</span>' +
+        '<span class="c-nome">' + (c === 'FUT' ? esc(plano.futevolei.titulo) : 'Treino ' + esc(c)) + '</span></span>' + SETA + '</button>';
     }
     return h + '</section>';
   }
@@ -199,9 +205,20 @@ function desenhosDoPlano(plano: Plano, estado: Estado): Desenhos {
     for (let m = new Date(j.ini); m < j.fim; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) meses.push(m);
 
     h += '<section class="tempo" aria-label="Linha do tempo"><div class="eixo" aria-hidden="true">';
+    /* Todo mês ganha um risco, mas só uns quatro ganham nome, para caberem
+       numa tela estreita com letra grande. O ano aparece quando muda. */
+    const passo = Math.ceil(meses.length / 4);
+    let ano = meses[0]?.getFullYear();
     meses.forEach((d, i) => {
-      const comAno = i === 0 || d.getMonth() === 0;
-      h += '<span class="mes" style="left:' + f2(pct(d)) + '%">' + mesCurto(d) + (comAno ? ' ' + String(d.getFullYear()).slice(2) : '') + '</span>';
+      let rotulo = '';
+      if (i % passo === 0) {
+        rotulo = mesCurto(d);
+        if (d.getFullYear() !== ano) {
+          ano = d.getFullYear();
+          rotulo += ' ' + String(ano).slice(2);
+        }
+      }
+      h += '<span class="mes" style="left:' + f2(pct(d)) + '%">' + rotulo + '</span>';
     });
     h += '<span class="aqui' + (hojePct < 8 ? ' esq' : hojePct > 92 ? ' dir' : '') + '" style="left:' + f2(hojePct) + '%">hoje, ' + curta(estado.hoje) + '</span></div><ol>';
 
@@ -232,7 +249,6 @@ function desenhosDoPlano(plano: Plano, estado: Estado): Desenhos {
       h += '<li><button class="fase ' + s.tipo + '" data-fase="' + esc(o.id) + '" aria-haspopup="dialog">' +
         '<span class="f-cab"><span class="f-nome">' + esc(o.nome) + '</span><span class="f-datas">' + datas + '</span></span>' +
         '<span class="trilha" aria-hidden="true">' +
-        meses.slice(1).map((d) => '<span class="tick" style="left:' + f2(pct(d)) + '%"></span>').join('') +
         '<span class="barra" style="left:' + f2(esq) + '%;width:' + f2(larg) + '%">' + cheio + marcos + '</span>' +
         '<span class="agulha" style="left:' + f2(hojePct) + '%"></span></span>' +
         '<span class="f-estado">' + esc(s.texto) + '</span>' +
@@ -246,7 +262,7 @@ function desenhosDoPlano(plano: Plano, estado: Estado): Desenhos {
   function semaforo(): string {
     const s = plano.semaforo;
     return '<section class="semaforo"><h2>' + esc(s.titulo) + '</h2><ol>' + s.faixas.map((f) =>
-      '<li><span class="luz ' + esc(f.cor) + '" aria-hidden="true"></span><span class="faixa num">' + esc(f.faixa) + '</span>' +
+      '<li><span class="luz ' + esc(f.cor) + '" aria-hidden="true"></span><span class="faixa">' + esc(f.faixa) + '</span>' +
       '<span class="s-txt"><b>' + esc(f.nome) + '.</b> ' + esc(f.texto) + '</span></li>').join('') + '</ol></section>';
   }
 
@@ -256,17 +272,17 @@ function desenhosDoPlano(plano: Plano, estado: Estado): Desenhos {
     let atual = -1;
     plano.escada.forEach((p, i) => { if (estado.hoje >= dia(p.previsto)) atual = i; });
     return '<h3>Escada da corda</h3><ol class="escada">' + plano.escada.map((p, i) =>
-      '<li' + (i === atual ? ' class="atual"' : '') + '><span class="n num">' + (i + 1) + '</span><span>' +
+      '<li' + (i === atual ? ' class="atual"' : '') + '><span class="n">' + (i + 1) + '</span><span>' +
       '<span class="e-nome">' + esc(p.nome) + '</span><span class="e-data">' +
       (i === atual ? 'Previsto para agora' : 'A partir de ' + longa(dia(p.previsto))) + '</span></span></li>').join('') +
       '</ol><p class="miudo">As datas são previsão. Só sobe de degrau quem passou limpo no dia seguinte.</p>';
   }
 
   function folhaItem(t: Treino, s: Item): string {
-    let h = '<h2 class="num" id="folha-titulo">' + esc(s.nome) + '</h2>' +
+    let h = '<h2 id="folha-titulo">' + esc(s.nome) + '</h2>' +
       '<p class="onde">Treino ' + esc(t.letra) + ', do minuto ' + s.de + ' ao ' + s.ate + '</p>';
     if (s.dose.length === 1) {
-      h += '<p class="unica num">' + doseHTML(s.dose[0] ?? '') + (s.nota ? '<small>' + esc(s.nota) + '</small>' : '') + '</p>';
+      h += '<p class="unica">' + doseHTML(s.dose[0] ?? '') + (s.nota ? '<small>' + esc(s.nota) + '</small>' : '') + '</p>';
     } else {
       h += '<dl class="doses">' + s.dose.map((d, i) =>
         '<div><dt>' + esc(s.rotulos?.[i] ?? '') + '</dt><dd>' + doseHTML(d) + '</dd></div>').join('') + '</dl>';
@@ -281,9 +297,9 @@ function desenhosDoPlano(plano: Plano, estado: Estado): Desenhos {
   function folhaCasa(): string | null {
     const c = plano.emCasa;
     if (!c) return null;
-    let h = '<h2 class="num" id="folha-titulo">' + esc(c.nome) + '</h2>' +
+    let h = '<h2 id="folha-titulo">' + esc(c.nome) + '</h2>' +
       '<p class="onde">' + esc(c.quando) + '</p>' +
-      '<p class="unica num">' + doseHTML(doseDeCasa()) + '</p>';
+      '<p class="unica">' + doseHTML(doseDeCasa()) + '</p>';
     if (c.regra) h += '<p class="regra">' + esc(c.regra) + '</p>';
     if (c.como) h += '<h3>Como fazer</h3><p>' + esc(c.como) + '</p>';
     h += escadaHTML();
@@ -293,7 +309,7 @@ function desenhosDoPlano(plano: Plano, estado: Estado): Desenhos {
 
   function folhaFase(o: Objetivo): string {
     const s = situacao(o);
-    let h = '<h2 class="num" id="folha-titulo">' + esc(o.nome) + '</h2>';
+    let h = '<h2 id="folha-titulo">' + esc(o.nome) + '</h2>';
     if (o.aberta) {
       h += '<p class="onde">Sem datas ainda.</p>';
     } else {
@@ -343,40 +359,37 @@ interface Dependencias {
 
 export function criarTelas(deps: Dependencias): Telas {
   const agora = new Date();
-  const estado: Estado = { aba: 'treino', hoje: meiaNoite(agora), dow: diaDaSemana(agora) };
+  const estado: Estado = { aba: 'treino', hoje: meiaNoite(agora), dow: diaDaSemana(agora), saudacao: saudacao(agora) };
   const tela = um<HTMLElement>('#tela');
   const abas = um<HTMLElement>('.abas');
   let usuario: Usuario | null = null;
   let desenhos: Desenhos | null = null;
 
-  function cabecalho(texto: string, eHoje: boolean, resto: string): string {
+  /* O topo de toda tela: a data de hoje e o botão do perfil. Na aba de treino
+     vem também a saudação, que diz quem está usando o app. */
+  function cabecalho(comSaudacao: boolean, resto = ''): string {
     const nome = usuario ? usuario.perfil.nome : '';
-    return '<header class="topo"><div class="linha-data"><p><span>' + esc(texto) + '</span>' +
-      (eHoje ? '<span class="hoje">hoje</span>' : '') + '</p>' +
+    const data = maiuscula(DOW_L[diaDaSemana(estado.hoje)] + ', ' + longa(estado.hoje));
+    return '<header class="topo"><div class="linha-data"><p class="data">' + esc(data) + '</p>' +
       '<button class="eu" data-perfil="1" aria-haspopup="dialog" aria-label="Perfil de ' + esc(nome) + '">' +
-      '<span class="num" aria-hidden="true">' + esc(inicial(nome)) + '</span></button></div>' + resto + '</header>';
-  }
-
-  function dataDeHoje(): string {
-    return maiuscula(DOW_L[diaDaSemana(estado.hoje)] + ', ' + longa(estado.hoje));
+      '<span aria-hidden="true">' + esc(inicial(nome)) + '</span></button></div>' +
+      (comSaudacao ? '<p class="saudacao">' + esc(estado.saudacao + ', ' + nome) + '</p>' : '') + resto + '</header>';
   }
 
   function telaTreino(): string {
-    if (!desenhos) return cabecalho(dataDeHoje(), false, '') + semPlano();
-    const eHoje = estado.dow === diaDaSemana(estado.hoje);
-    return cabecalho(eHoje ? dataDeHoje() : maiuscula(DOW_L[estado.dow]), eHoje, desenhos.faixaDaSemana()) + desenhos.dia();
+    if (!desenhos) return cabecalho(true) + semPlano();
+    return cabecalho(true, desenhos.faixaDaSemana()) + desenhos.dia();
   }
 
   function telaObjetivo(): string {
-    const topo = cabecalho(dataDeHoje(), false, '');
-    if (desenhos) return topo + desenhos.objetivo();
-    return topo + '<section class="avulso vazio" aria-label="Sem objetivo"><h1 class="num">Sem objetivo</h1>' +
+    if (desenhos) return cabecalho(false) + desenhos.objetivo();
+    return cabecalho(false) + '<section class="vazio" aria-label="Sem objetivo"><h1>Sem objetivo</h1>' +
       '<p class="sub">As fases aparecem aqui quando houver um plano.</p></section>';
   }
 
   function semPlano(): string {
     const nome = usuario ? usuario.perfil.nome : '';
-    return '<section class="avulso vazio" aria-label="Sem plano"><h1 class="num">Sem plano</h1>' +
+    return '<section class="vazio" aria-label="Sem plano"><h1>Sem plano</h1>' +
       '<p class="sub">' + esc(nome) + ' ainda não tem um plano de treinos.</p>' +
       '<p class="contexto">O editor de planos chega numa próxima versão.</p>' +
       '<details class="revela"><summary>Tenho um código de plano</summary>' +
@@ -458,8 +471,16 @@ export function criarTelas(deps: Dependencias): Telas {
     if (estavaHoje) estado.dow = diaDaSemana(hoje);
     return true;
   }
+  function mudouASaudacao(): boolean {
+    const atual = saudacao(new Date());
+    if (atual === estado.saudacao) return false;
+    estado.saudacao = atual;
+    return true;
+  }
   function conferirData(): void {
-    if (virouODia() && usuario && !folhaAberta()) desenhar();
+    const virou = virouODia();
+    const mudou = mudouASaudacao();
+    if ((virou || mudou) && usuario && !folhaAberta()) desenhar();
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirData(); });
   window.addEventListener('pageshow', conferirData);
@@ -470,6 +491,7 @@ export function criarTelas(deps: Dependencias): Telas {
       const mesmoUsuario = usuario?.id === quem.id;
       usuario = quem;
       virouODia();
+      mudouASaudacao();
       if (!mesmoUsuario) {
         estado.aba = 'treino';
         estado.dow = diaDaSemana(estado.hoje);

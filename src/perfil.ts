@@ -45,23 +45,23 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
     const criado = new Date(usuario.perfil.criadoEm);
     const sobreOPlano = plano ? 'Plano: ' + plano.nome + '.'
       : usuario.plano ? 'O plano deste usuário não vem mais com o app.' : 'Sem plano ainda.';
-    return '<h2 class="num" id="folha-titulo">' + esc(usuario.perfil.nome) + '</h2>' +
+    return '<h2 id="folha-titulo">' + esc(usuario.perfil.nome) + '</h2>' +
       '<p class="onde">Neste aparelho desde ' + esc(longa(criado) + ' de ' + criado.getFullYear()) + '.</p>' +
       '<p class="onde">' + esc(sobreOPlano) + '</p>' +
       '<ul class="acoes">' +
       '<li><button type="button" data-perfil-acao="exportar"><span>Exportar backup</span>' +
       '<small>Um arquivo com os dados deste usuário, para guardar ou levar a outro aparelho.</small></button></li>' +
       '<li><button type="button" data-perfil-acao="trocar"><span>Trocar de usuário</span></button></li>' +
-      '<li><button type="button" data-perfil-acao="apagar"><span>Apagar este usuário</span></button></li>' +
+      '<li><button class="perigo" type="button" data-perfil-acao="apagar"><span>Apagar este usuário</span></button></li>' +
       '</ul><p class="estado" role="status"></p>' +
       '<p class="miudo">Phoda 40+ ' + esc(__VERSAO__) + '.' + (deps.duravel ? ' Os dados ficam só neste aparelho.' : '') + '</p>';
   }
 
   function folhaDeApagar(usuario: Usuario): string {
-    return '<h2 class="num" id="folha-titulo">Apagar ' + esc(usuario.perfil.nome) + '?</h2>' +
+    return '<h2 id="folha-titulo">Apagar ' + esc(usuario.perfil.nome) + '?</h2>' +
       '<p class="corrido">Os dados deste usuário saem deste aparelho e não dá para desfazer. Para guardar uma cópia, exporte o backup antes.</p>' +
-      '<div class="dupla"><button class="botao" type="button" data-perfil-acao="confirmar">Apagar</button>' +
-      '<button class="botao contorno" type="button" data-perfil-acao="cancelar">Cancelar</button></div>';
+      '<div class="dupla"><button class="botao perigo" type="button" data-perfil-acao="confirmar">Apagar</button>' +
+      '<button class="botao suave" type="button" data-perfil-acao="cancelar">Cancelar</button></div>';
   }
 
   function abrir(): void {

@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Treino B' })).toBeVisible();
 });
 
-test('um item da régua abre o detalhe, e Escape devolve o foco', async ({ page }) => {
+test('um exercício abre o detalhe, e Escape devolve o foco', async ({ page }) => {
   const item = page.getByRole('button', { name: /Remada curvada/ });
   await item.click();
   const folha = page.getByRole('dialog');

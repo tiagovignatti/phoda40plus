@@ -29,7 +29,7 @@ export interface Item {
 
 export interface Bloco {
   nome: string;
-  /** O bloco que não pode faltar: ganha a lombada clara. */
+  /** O bloco que não pode faltar: aparece marcado como “essencial”. */
   nucleo?: boolean;
   slots: Item[];
 }

@@ -49,7 +49,7 @@ export function fecharFolha(): void {
   document.documentElement.classList.remove('travado');
   const some = (): void => { folha.hidden = true; fundo.hidden = true; };
   window.clearTimeout(relogioFechar);
-  if (semMovimento()) some(); else relogioFechar = window.setTimeout(some, 320);
+  if (semMovimento()) some(); else relogioFechar = window.setTimeout(some, 440);
   if (ultimoFoco instanceof HTMLElement && document.contains(ultimoFoco)) focar(ultimoFoco);
 }
 

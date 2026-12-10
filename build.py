@@ -1,39 +1,19 @@
-"""Monta o site em dist/: código empacotado, fontes embutidas, ícones e index.html.
+"""Monta o site em dist/: código empacotado, ícones e index.html.
 
 Uso:  npm install && pip install -r requirements.txt && python build.py
 """
-import base64
 import json
 import pathlib
 import shutil
 import subprocess
-import tempfile
 
-from fontTools import subset
 from PIL import Image, ImageDraw
 
 RAIZ = pathlib.Path(__file__).resolve().parent
 SRC, DIST = RAIZ / "src", RAIZ / "dist"
-FONTES = RAIZ / "node_modules" / "@fontsource-variable"
 
-# Só os caracteres que o português usa: deixa as fontes pequenas.
-UNICODES = "U+0020-007E,U+00A0-00FF,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,U+2026,U+2022,U+2212"
-
-MAR, AREIA, CEU = (14, 30, 38), (234, 223, 200), (143, 211, 255)
-
-
-def fonte(arquivo):
-    """Recorta a fonte e devolve o woff2 em base64."""
-    with tempfile.TemporaryDirectory() as pasta:
-        saida = pathlib.Path(pasta) / "fonte.woff2"
-        subset.main([
-            str(FONTES / arquivo),
-            "--unicodes=" + UNICODES,
-            "--layout-features=*",
-            "--flavor=woff2",
-            "--output-file=" + str(saida),
-        ])
-        return base64.b64encode(saida.read_bytes()).decode("ascii")
+# O verde de destaque do tema (--destaque em app.html), um pouco mais claro no alto.
+VERDE_ALTO, VERDE_BAIXO, BRANCO = (16, 150, 135), (0, 104, 94), (255, 255, 255)
 
 
 def pacote():
@@ -49,25 +29,26 @@ def pacote():
 
 
 def icone(lado, escala=1.0, fator=4):
-    """A régua: lombada vertical e graduações. A graduação azul é o “agora”."""
+    """Um halter branco sobre o verde do tema, o mesmo desenho da aba Treino."""
     n = lado * fator
-    imagem = Image.new("RGB", (n, n), MAR)
+    imagem = Image.new("RGB", (n, n), VERDE_BAIXO)
     desenho = ImageDraw.Draw(imagem)
+    for y in range(n):
+        f = y / (n - 1)
+        desenho.line([(0, y), (n, y)], fill=tuple(round(a + (b - a) * f) for a, b in zip(VERDE_ALTO, VERDE_BAIXO)))
     u = n / 1024 * escala
-    cx = cy = n / 2
-    altura, x0 = 620, -250
-    y0 = -altura / 2
+    centro = n / 2
 
-    def barra(x, y, largura, alto, cor, raio):
+    def peca(x, largura, alto):
+        """Um retângulo de pontas redondas, centrado na altura, com o meio em x."""
         desenho.rounded_rectangle(
-            [cx + (x0 + x) * u, cy + (y0 + y) * u, cx + (x0 + x + largura) * u, cy + (y0 + y + alto) * u],
-            radius=raio * u, fill=cor)
+            [centro + (x - largura / 2) * u, centro - alto / 2 * u, centro + (x + largura / 2) * u, centro + alto / 2 * u],
+            radius=min(largura, alto) / 2 * u, fill=BRANCO)
 
-    barra(0, 0, 96, altura, AREIA, 20)
-    espessura = 76
-    passo = (altura - espessura) / 4
-    for i, comprimento in enumerate([392, 216, 304, 216, 392]):
-        barra(150, i * passo, comprimento, espessura, CEU if i == 2 else AREIA, 18)
+    peca(0, 440, 68)
+    for lado_da_barra in (-1, 1):
+        peca(lado_da_barra * 196, 88, 400)
+        peca(lado_da_barra * 312, 88, 256)
     return imagem.resize((lado, lado), Image.LANCZOS)
 
 
@@ -77,14 +58,8 @@ def montar():
     (DIST / "icons").mkdir(parents=True)
 
     html = (SRC / "app.html").read_text(encoding="utf-8")
-    partes = {
-        "__FONTE_NUM__": fonte("big-shoulders/files/big-shoulders-latin-opsz-normal.woff2"),
-        "__FONTE_TXT__": fonte("libre-franklin/files/libre-franklin-latin-wght-normal.woff2"),
-        "__APP__": pacote(),
-    }
-    for marca, conteudo in partes.items():
-        assert marca in html, marca
-        html = html.replace(marca, conteudo)
+    assert "__APP__" in html
+    html = html.replace("__APP__", pacote())
     (DIST / "index.html").write_text(html, encoding="utf-8")
 
     for nome in ("sw.js", "manifest.webmanifest"):

@@ -54,7 +54,7 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
       '<li><button type="button" data-perfil-acao="trocar"><span>Trocar de usuário</span></button></li>' +
       '<li><button class="perigo" type="button" data-perfil-acao="apagar"><span>Apagar este usuário</span></button></li>' +
       '</ul><p class="estado" role="status"></p>' +
-      '<p class="miudo">Phoda 40+ ' + esc(__VERSAO__) + '.' + (deps.duravel ? ' Os dados ficam só neste aparelho.' : '') + '</p>';
+      '<p class="miudo">Prumo ' + esc(__VERSAO__) + '.' + (deps.duravel ? ' Os dados ficam só neste aparelho.' : '') + '</p>';
   }
 
   function folhaDeApagar(usuario: Usuario): string {

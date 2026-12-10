@@ -146,9 +146,10 @@ export interface Usuario {
   atualizadoEm: string;
 }
 
-/** O conteúdo de um arquivo de backup. */
+/** O conteúdo de um arquivo de backup. Backups do tempo em que o app se
+    chamava Phoda 40+ trazem app: 'phoda40plus' e continuam valendo. */
 export interface Backup {
-  app: 'phoda40plus';
+  app: 'prumo';
   tipo: 'usuario';
   formato: 1;
   exportadoEm: string;

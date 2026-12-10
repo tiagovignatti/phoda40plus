@@ -29,6 +29,8 @@ function lerUsuario(bruto: unknown): Usuario | null {
 
 /* ───────── IndexedDB ───────── */
 
+/* O nome vem de quando o app se chamava Phoda 40+. Fica assim: trocar o nome
+   do banco deixaria para trás os usuários já guardados. */
 const BANCO = 'phoda40plus';
 const VERSAO_DO_BANCO = 1;
 const USUARIOS = 'usuarios';

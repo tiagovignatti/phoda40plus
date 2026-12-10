@@ -73,7 +73,7 @@ test.describe('backup', () => {
   test('o que paraBackup escreve, deBackup lê de volta', () => {
     const usuario = novoUsuario('Tiago', { origem: 'embutido', id: 'tiago' }, AGORA);
     const texto = paraBackup(usuario, AGORA);
-    expect(JSON.parse(texto)).toMatchObject({ app: 'phoda40plus', tipo: 'usuario', formato: 1, exportadoEm: '2026-12-09T12:00:00.000Z' });
+    expect(JSON.parse(texto)).toMatchObject({ app: 'prumo', tipo: 'usuario', formato: 1, exportadoEm: '2026-12-09T12:00:00.000Z' });
     expect(deBackup(texto)).toEqual(usuario);
   });
 
@@ -81,14 +81,20 @@ test.describe('backup', () => {
     for (const texto of ['', 'não é json', '[]', '{"app":"outro"}', JSON.stringify({ app: 'phoda40plus', tipo: 'usuario', formato: 1, usuario: {} }), 'x'.repeat(1_000_001)]) {
       expect(() => deBackup(texto)).toThrow(ErroDeFormato);
     }
-    expect(() => deBackup('{"app":"outro"}')).toThrow('Esse arquivo não é um backup do Phoda 40+.');
+    expect(() => deBackup('{"app":"outro"}')).toThrow('Esse arquivo não é um backup do Prumo.');
     expect(() => deBackup(JSON.stringify({ app: 'phoda40plus', tipo: 'usuario', formato: 2 }))).toThrow(/versão mais nova/);
+  });
+
+  test('backup do tempo do Phoda 40+ continua valendo', () => {
+    const usuario = novoUsuario('Tiago', { origem: 'embutido', id: 'tiago' }, AGORA);
+    const antigo = JSON.stringify({ app: 'phoda40plus', tipo: 'usuario', formato: 1, exportadoEm: AGORA.toISOString(), usuario });
+    expect(deBackup(antigo)).toEqual(usuario);
   });
 
   test('o nome do arquivo leva o usuário e a data, sem acentos', () => {
     const usuario = novoUsuario('José Antônio', null, AGORA);
-    expect(nomeDoArquivoDeBackup(usuario, new Date(2026, 11, 9))).toBe('phoda40plus-jose-antonio-2026-12-09.json');
-    expect(nomeDoArquivoDeBackup(novoUsuario('★', null, AGORA), new Date(2027, 0, 5))).toBe('phoda40plus-usuario-2027-01-05.json');
+    expect(nomeDoArquivoDeBackup(usuario, new Date(2026, 11, 9))).toBe('prumo-jose-antonio-2026-12-09.json');
+    expect(nomeDoArquivoDeBackup(novoUsuario('★', null, AGORA), new Date(2027, 0, 5))).toBe('prumo-usuario-2027-01-05.json');
   });
 });
 

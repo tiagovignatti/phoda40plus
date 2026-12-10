@@ -25,7 +25,7 @@ export function criarEntrada(deps: Dependencias): Entrada {
   let avisoDoArquivo = '';
 
   function topo(pergunta: string): string {
-    return '<h1 class="marca" id="entrada-titulo">Phoda 40+</h1><p class="pergunta">' + esc(pergunta) + '</p>' +
+    return '<h1 class="marca" id="entrada-titulo">Prumo</h1><p class="pergunta">' + esc(pergunta) + '</p>' +
       (deps.armazem.duravel ? '' :
         '<p class="alerta">Este navegador não deixou guardar dados. O que for criado aqui some quando a página fechar.</p>');
   }

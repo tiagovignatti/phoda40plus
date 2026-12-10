@@ -80,7 +80,7 @@ async function iniciar(): Promise<void> {
 }
 
 iniciar().catch(() => {
-  tela.innerHTML = '<section class="entrada"><h1 class="marca">Phoda 40+</h1>' +
+  tela.innerHTML = '<section class="entrada"><h1 class="marca">Prumo</h1>' +
     '<p class="sub">Não deu para abrir o app. Feche e abra de novo.</p></section>';
 });
 registrarAtualizacoes();

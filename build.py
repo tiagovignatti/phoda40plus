@@ -29,7 +29,7 @@ def pacote():
 
 
 def icone(lado, escala=1.0, fator=4):
-    """Um halter branco sobre o verde do tema, o mesmo desenho da aba Treino."""
+    """Um prumo branco sobre o verde do tema: o fio, o nó e o peso com a ponta."""
     n = lado * fator
     imagem = Image.new("RGB", (n, n), VERDE_BAIXO)
     desenho = ImageDraw.Draw(imagem)
@@ -37,20 +37,19 @@ def icone(lado, escala=1.0, fator=4):
         f = y / (n - 1)
         desenho.line([(0, y), (n, y)], fill=tuple(round(a + (b - a) * f) for a, b in zip(VERDE_ALTO, VERDE_BAIXO)))
     u = n / 1024 * escala
-    centro = n / 2
+    c = n / 2
 
-    def peca(x, largura, alto):
-        """Um retângulo de pontas redondas, centrado na altura, com o meio em x."""
-        desenho.rounded_rectangle(
-            [centro + (x - largura / 2) * u, centro - alto / 2 * u, centro + (x + largura / 2) * u, centro + alto / 2 * u],
-            radius=min(largura, alto) / 2 * u, fill=BRANCO)
+    def p(x, y):
+        return (c + x * u, c + y * u)
 
-    peca(0, 440, 68)
-    for lado_da_barra in (-1, 1):
-        peca(lado_da_barra * 196, 88, 400)
-        peca(lado_da_barra * 312, 88, 256)
+    # O fio, de cima até o nó.
+    desenho.rounded_rectangle([*p(-14, -400), *p(14, -214)], radius=14 * u, fill=BRANCO)
+    # O nó: um anel.
+    desenho.ellipse([*p(-46, -250), *p(46, -158)], outline=BRANCO, width=round(26 * u))
+    # O peso: tampa, corpo que alarga e afina até a ponta.
+    desenho.rounded_rectangle([*p(-76, -150), *p(76, -104)], radius=16 * u, fill=BRANCO)
+    desenho.polygon([p(-140, -92), p(140, -92), p(176, -4), p(0, 392), p(-176, -4)], fill=BRANCO)
     return imagem.resize((lado, lado), Image.LANCZOS)
-
 
 def montar():
     if DIST.exists():

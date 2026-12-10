@@ -81,7 +81,7 @@ export function migrar(bruto: unknown): Usuario {
   const d = objeto(bruto);
   const versao = d?.versao;
   if (!d || typeof versao !== 'number' || !Number.isInteger(versao) || versao < 1) {
-    throw new ErroDeFormato('Esses dados não são de um usuário do Phoda 40+.');
+    throw new ErroDeFormato('Esses dados não são de um usuário do Prumo.');
   }
   if (versao > VERSAO_DO_DOCUMENTO) {
     throw new ErroDeFormato('Esses dados vieram de uma versão mais nova do app. Atualize o app e tente de novo.');
@@ -106,7 +106,7 @@ export function migrar(bruto: unknown): Usuario {
 /* ───────── Backup ───────── */
 
 export function paraBackup(usuario: Usuario, agora: Date): string {
-  const backup: Backup = { app: 'phoda40plus', tipo: 'usuario', formato: 1, exportadoEm: agora.toISOString(), usuario };
+  const backup: Backup = { app: 'prumo', tipo: 'usuario', formato: 1, exportadoEm: agora.toISOString(), usuario };
   return JSON.stringify(backup, null, 2) + '\n';
 }
 
@@ -117,8 +117,8 @@ export function deBackup(texto: string): Usuario {
     try { bruto = JSON.parse(texto); } catch { /* cai na mensagem abaixo */ }
   }
   const d = objeto(bruto);
-  if (!d || d.app !== 'phoda40plus' || d.tipo !== 'usuario' || typeof d.formato !== 'number' || d.formato < 1) {
-    throw new ErroDeFormato('Esse arquivo não é um backup do Phoda 40+.');
+  if (!d || (d.app !== 'prumo' && d.app !== 'phoda40plus') || d.tipo !== 'usuario' || typeof d.formato !== 'number' || d.formato < 1) {
+    throw new ErroDeFormato('Esse arquivo não é um backup do Prumo.');
   }
   if (d.formato > 1) {
     throw new ErroDeFormato('Esse backup veio de uma versão mais nova do app. Atualize o app e tente de novo.');
@@ -126,10 +126,10 @@ export function deBackup(texto: string): Usuario {
   return migrar(d.usuario);
 }
 
-/** “phoda40plus-ana-maria-2026-12-09.json” */
+/** “prumo-ana-maria-2026-12-09.json” */
 export function nomeDoArquivoDeBackup(usuario: Usuario, agora: Date): string {
   const nome = usuario.perfil.nome.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const data = [agora.getFullYear(), agora.getMonth() + 1, agora.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-  return ['phoda40plus', nome || 'usuario', data].join('-') + '.json';
+  return ['prumo', nome || 'usuario', data].join('-') + '.json';
 }

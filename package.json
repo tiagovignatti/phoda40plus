@@ -1,8 +1,8 @@
 {
-  "name": "phoda40plus",
-  "version": "0.3.0",
+  "name": "prumo",
+  "version": "0.4.0",
   "private": true,
-  "description": "App Treino Phoda 40+: treinos da semana e objetivo atual.",
+  "description": "Prumo: treinos da semana e objetivo atual.",
   "scripts": {
     "verificar": "tsc --noEmit && tsc --noEmit -p testes",
     "montar": ".venv/bin/python build.py",

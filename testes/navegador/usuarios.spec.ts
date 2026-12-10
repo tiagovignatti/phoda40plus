@@ -5,7 +5,7 @@ import { CODIGO, abrir, abrirPerfil, criarUsuario, listaDeUsuarios, trocarDeUsua
 test.describe('entrar', () => {
   test('a primeira abertura pede um usuário, que começa sem plano', async ({ page }) => {
     await abrir(page);
-    await expect(page.getByRole('heading', { name: 'Phoda 40+' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Prumo' })).toBeVisible();
     await expect(page.getByText('Para começar, crie seu usuário.')).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Seções' })).toBeHidden();
 
@@ -143,11 +143,11 @@ test.describe('backup', () => {
     const esperaDoDownload = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Exportar backup' }).click();
     const download = await esperaDoDownload;
-    expect(download.suggestedFilename()).toBe('phoda40plus-tiago-2026-12-09.json');
-    await expect(page.getByRole('status').filter({ hasText: 'Backup exportado: phoda40plus-tiago-2026-12-09.json' })).toBeVisible();
+    expect(download.suggestedFilename()).toBe('prumo-tiago-2026-12-09.json');
+    await expect(page.getByRole('status').filter({ hasText: 'Backup exportado: prumo-tiago-2026-12-09.json' })).toBeVisible();
     const texto = await readFile(await download.path(), 'utf8');
     expect(JSON.parse(texto)).toMatchObject({
-      app: 'phoda40plus', tipo: 'usuario', formato: 1,
+      app: 'prumo', tipo: 'usuario', formato: 1,
       usuario: { versao: 1, perfil: { nome: 'Tiago' }, plano: { origem: 'embutido', id: 'tiago' } },
     });
 
@@ -170,7 +170,7 @@ test.describe('backup', () => {
   test('um arquivo que não é backup é recusado', async ({ page }) => {
     await abrir(page);
     await page.locator('input[type="file"]').setInputFiles({ name: 'fotos.json', mimeType: 'application/json', buffer: Buffer.from('{"fotos":[]}') });
-    await expect(page.getByRole('alert').filter({ hasText: 'Esse arquivo não é um backup do Phoda 40+.' })).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'Esse arquivo não é um backup do Prumo.' })).toBeVisible();
     await expect(page.getByText('Para começar, crie seu usuário.')).toBeVisible();
   });
 
@@ -189,8 +189,8 @@ test.describe('backup', () => {
     await criarUsuario(page, 'Ana Maria');
     await abrirPerfil(page, 'Ana Maria');
     await page.getByRole('button', { name: 'Exportar backup' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Backup exportado: phoda40plus-ana-maria-2026-12-09.json' })).toBeVisible();
-    expect(await page.evaluate(() => (window as unknown as { compartilhado?: string }).compartilhado)).toBe('phoda40plus-ana-maria-2026-12-09.json');
+    await expect(page.getByRole('status').filter({ hasText: 'Backup exportado: prumo-ana-maria-2026-12-09.json' })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { compartilhado?: string }).compartilhado)).toBe('prumo-ana-maria-2026-12-09.json');
   });
 });
 

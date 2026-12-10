@@ -1,7 +1,7 @@
-/* Phoda 40+: funciona sem rede e se atualiza sozinho.
+/* Prumo: funciona sem rede e se atualiza sozinho.
    Estratégia: responde na hora com o que está guardado e, em paralelo,
    busca a versão nova. Se o index.html mudou, avisa a página aberta. */
-const CACHE = 'phoda40plus-v1';
+const CACHE = 'prumo-v1';
 const BASE = [
   './',
   './index.html',
@@ -19,7 +19,9 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((nomes) => Promise.all(nomes.filter((n) => n !== CACHE).map((n) => caches.delete(n))))
+      /* Só apaga as versões velhas deste app. O cache do endereço antigo
+         (phoda40plus) fica, para o app instalado de lá seguir abrindo. */
+      .then((nomes) => Promise.all(nomes.filter((n) => n.startsWith('prumo-') && n !== CACHE).map((n) => caches.delete(n))))
       .then(() => self.clients.claim())
   );
 });

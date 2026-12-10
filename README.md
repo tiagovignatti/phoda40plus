@@ -1,12 +1,16 @@
-# Phoda 40+
+# Prumo
 
-App Treino Phoda 40+: web app instalável (PWA) com os treinos da semana e a
+Web app instalável (PWA) com os treinos da semana e a
 linha do tempo do objetivo de cada usuário. Abre no treino do dia, funciona
 sem rede e segue a data do aparelho.
 
-Endereço: https://tiagovignatti.github.io/phoda40plus/
+Endereço: https://tiagovignatti.github.io/prumo/
 
-Versão 0.3.0. O número fica em `package.json` e aparece na folha de perfil.
+Antes da versão 0.4.0 o app se chamava Phoda 40+ e morava em
+https://tiagovignatti.github.io/phoda40plus/, que deixou de existir. Backups
+exportados com o nome antigo continuam valendo na importação.
+
+Versão 0.4.0. O número fica em `package.json` e aparece na folha de perfil.
 
 ## Usuários
 
@@ -40,7 +44,7 @@ O app usa o que o aparelho já tem, para parecer um app dele:
   estreita com o maior tamanho.
 - Uma cor de destaque só, `--destaque` em `src/app.html`, para o que é “hoje”,
   para a seleção e para a ação principal. As cores do claro e do escuro ficam
-  no começo desse arquivo. O ícone usa o mesmo verde, em `build.py`.
+  no começo desse arquivo. O ícone, um prumo, usa o mesmo verde, em `build.py`.
 
 ## Como funciona
 
@@ -100,10 +104,10 @@ Para os testes, uma vez: `npx playwright install chromium webkit`. Depois:
 Abra o endereço no Safari, toque em Compartilhar e depois em Adicionar à Tela
 de Início. Abra uma vez com rede; daí em diante funciona offline.
 
-Um ícone criado antes da versão 0.3.0 pode continuar com a barra de status
-antiga, que no tema claro aparece como uma faixa preta no alto. Para ganhar a
-barra nova, remova o ícone e adicione de novo. Exporte o backup antes: ao
-remover o ícone, o iOS pode apagar os dados guardados no app.
+Quem instalou o app no endereço antigo precisa instalar de novo, pelo
+endereço novo. O app antigo segue abrindo com a última cópia que guardou:
+use ele para exportar o backup, importe no app novo e depois remova o ícone
+antigo.
 
 ## Notas
 
@@ -112,5 +116,8 @@ remover o ícone, o iOS pode apagar os dados guardados no app.
 - Todos os projetos publicados em `tiagovignatti.github.io` são a mesma origem
   para o navegador, então dividem o mesmo armazenamento local. Uma página de
   outro projeto desse endereço consegue ler os dados deste app.
-- Mudar o app de endereço muda a origem: os usuários não vão junto. Exporte o
-  backup antes e importe no endereço novo.
+- Mudar o app de domínio muda a origem: os usuários não vão junto. Exporte o
+  backup antes e importe no endereço novo. O banco no navegador ainda se chama
+  `phoda40plus`, de propósito: trocar esse nome deixaria os usuários para trás.
+- No iPhone, cada app instalado na Tela de Início guarda os próprios dados.
+  Ao trocar o ícone antigo pelo novo, leve os usuários pelo backup.

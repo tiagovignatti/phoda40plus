@@ -5,10 +5,11 @@ export const QUARTA = new Date('2026-12-09T12:00:00Z');
 export const CODIGO = 'tiago';
 
 /** Abre o app com o relógio do navegador acertado para "quando". O tempo
-    segue correndo a partir dali, então dois usuários nunca nascem no mesmo instante. */
-export async function abrir(page: Page, quando: Date = QUARTA): Promise<void> {
+    segue correndo a partir dali, então dois usuários nunca nascem no mesmo instante.
+    "endereco" troca o servidor dos testes por outro. */
+export async function abrir(page: Page, quando: Date = QUARTA, endereco = './'): Promise<void> {
   await page.clock.install({ time: quando });
-  await page.goto('./');
+  await page.goto(endereco);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 

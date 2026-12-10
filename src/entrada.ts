@@ -38,11 +38,51 @@ export function criarEntrada(deps: Dependencias): Entrada {
   let avisoDoArquivo = '';
   /** Mensagem do Google, logo abaixo do botão dele. */
   let avisoDoGoogle = '';
+  /** Só no primeiro desenho depois de chegar à entrada o prumo balança até parar. */
+  let chegando = false;
 
-  function topo(pergunta: string): string {
-    return '<h1 class="marca" id="entrada-titulo">Prumo</h1><p class="pergunta">' + esc(pergunta) + '</p>' +
+  /** O peso do prumo, o mesmo do ícone. O fio que sobe até o alto da tela é do CSS. */
+  const PESO = '<span class="prumo" aria-hidden="true"><svg viewBox="-190 -262 380 660">' +
+    '<circle cx="0" cy="-204" r="33" fill="none" stroke="currentColor" stroke-width="26"/>' +
+    '<rect x="-76" y="-150" width="152" height="46" rx="16"/>' +
+    '<path d="M-140-92h280l36 88L0 392-176-4z"/></svg></span>';
+
+  /** Um retrato pequeno do app, só para quem enxerga: a semana, o treino de
+      hoje e uma fase do objetivo com a agulha no dia de hoje. */
+  const AMOSTRA = '<div class="amostra" aria-hidden="true"><div class="am-semana">' +
+    ([['seg', 'A'], ['ter', ''], ['qua', 'B'], ['qui', ''], ['sex', 'C'], ['sáb', ''], ['dom', '']] as const).map(([d, cod]) =>
+      '<span class="am-dia' + (d === 'qua' ? ' hoje' : '') + (cod ? '' : ' folga') + '"><i>' + d + '</i><b>' + (cod || '·') + '</b></span>').join('') +
+    '</div><div class="am-treino"><b>Treino B</b><span class="selo">hoje</span><span class="am-total"><b>47</b> min</span></div>' +
+    '<div class="am-fase"><span class="am-nome">Base de força</span><span class="am-datas">semana 3 de 8</span>' +
+    '<span class="trilha"><span class="barra" style="left:18%;width:56%"><span class="cheio" style="width:38%"></span></span>' +
+    '<span class="agulha" style="left:39%"></span></span></div></div>';
+
+  function fatos(): string {
+    return '<dl class="fatos">' +
+      '<div><dt>Treino da semana</dt><dd>Cada dia com os exercícios, as séries e o jeito de fazer cada um.</dd></div>' +
+      '<div><dt>Objetivo em fases</dt><dd>Uma linha do tempo mostra onde você está e o que falta para avançar.</dd></div>' +
+      '<div><dt>Abre sem internet</dt><dd>Depois da primeira visita o app abre sem rede. Dá para instalar na tela de início.</dd></div>' +
+      '</dl><p class="fatos-nota">Por enquanto os planos de treino entram por código. O editor de planos chega numa próxima versão.</p>';
+  }
+
+  const RODAPE = '<footer class="e-pe">' +
+    (deps.armazem.duravel ? '<p>Os dados ficam só neste aparelho.</p>' : '') +
+    '<p class="direitos"><span>© 2026 Tiago Vignatti</span> <span>Versão ' + esc(__VERSAO__) + '</span></p></footer>';
+
+  /** A moldura de toda tela de entrada: a marca, o que o app faz, o painel
+      com a pergunta da vez e o rodapé. Em tela estreita a apresentação só
+      aparece para quem chega pela primeira vez ("inicio"). */
+  function moldura(pergunta: string, corpo: string): string {
+    const inicio = modo === 'entrar' && usuarios.length === 0;
+    const classes = 'entrada' + (inicio ? ' inicio' : '') + (chegando ? ' chegando' : '');
+    return '<section class="' + classes + '" aria-labelledby="entrada-titulo">' +
+      '<header class="e-topo">' + PESO + '<h1 class="marca" id="entrada-titulo">Prumo</h1></header>' +
+      '<div class="e-meio"><div class="apresenta"><p class="lema">O treino da semana, com o objetivo à vista.</p>' +
+      '<p class="lema-sub">O Prumo mostra o que fazer em cada dia e em que fase do seu objetivo você está.</p></div>' +
+      '<div class="painel"><h2 class="pergunta">' + esc(pergunta) + '</h2>' +
       (deps.armazem.duravel ? '' :
-        '<p class="alerta">Este navegador não deixou guardar dados. O que for criado aqui some quando a página fechar.</p>');
+        '<p class="alerta">Este navegador não deixou guardar dados. O que for criado aqui some quando a página fechar.</p>') +
+      corpo + '</div>' + AMOSTRA + '</div>' + fatos() + RODAPE + '</section>';
   }
 
   function importar(): string {
@@ -51,24 +91,20 @@ export function criarEntrada(deps: Dependencias): Entrada {
       '<p class="erro" role="alert"' + (avisoDoArquivo ? '' : ' hidden') + '>' + esc(avisoDoArquivo) + '</p></div>';
   }
 
-  const RODAPE = (deps.armazem.duravel ? '<p class="miudo">Os dados ficam só neste aparelho.</p>' : '') +
-    '<p class="direitos">© 2026 Tiago Vignatti</p>';
-
   function telaLista(): string {
-    return '<section class="entrada" aria-labelledby="entrada-titulo">' + topo('Quem vai treinar?') +
+    return moldura('Quem vai treinar?',
       '<ul class="usuarios">' + usuarios.map((u) =>
         '<li><button class="usuario" type="button" data-entrar="' + esc(u.id) + '">' +
         '<span class="rosto" aria-hidden="true">' + esc(inicial(u.perfil.nome)) + '</span>' +
         '<span class="u-texto"><span class="u-nome">' + esc(u.perfil.nome) + '</span>' +
         '<span class="u-email">' + esc(u.conta.email) + '</span></span>' + SETA + '</button></li>').join('') + '</ul>' +
       '<button class="botao suave" type="button" data-entrada="outra">Entrar com outra conta</button>' +
-      importar() + RODAPE + '</section>';
+      importar());
   }
 
   function telaEntrar(): string {
     const primeiro = usuarios.length === 0;
-    return '<section class="entrada" aria-labelledby="entrada-titulo">' +
-      topo(primeiro ? 'Entre para começar.' : 'Entrar com outra conta') +
+    return moldura(primeiro ? 'Entre para começar.' : 'Entrar com outra conta',
       /* O bloco do Google só aparece depois que o botão foi desenhado. */
       '<div class="com-google" hidden><div class="g-botao"></div>' +
       '<p class="erro" id="google-erro" role="alert"' + (avisoDoGoogle ? '' : ' hidden') + '>' + esc(avisoDoGoogle) + '</p>' +
@@ -79,11 +115,11 @@ export function criarEntrada(deps: Dependencias): Entrada {
       '<p class="erro" id="email-erro" role="alert" hidden></p>' +
       '<button class="botao" type="button" data-enviar="1">Continuar com email</button>' +
       (primeiro ? '' : '<button class="botao-texto" type="button" data-entrada="voltar">Voltar</button>') +
-      '</form>' + (primeiro ? importar() : '') + RODAPE + '</section>';
+      '</form>' + (primeiro ? importar() : ''));
   }
 
   function telaNovo(): string {
-    return '<section class="entrada" aria-labelledby="entrada-titulo">' + topo('Primeira vez por aqui') +
+    return moldura('Primeira vez por aqui',
       '<p class="sub">Entrando como ' + esc(emailNovo) + '.</p>' +
       '<form class="formulario" data-form="criar" novalidate>' +
       '<div class="campo"><label for="nome">Como quer ser chamado?</label>' +
@@ -95,15 +131,17 @@ export function criarEntrada(deps: Dependencias): Entrada {
       '<p class="erro" id="codigo-erro" role="alert" hidden></p></details>' +
       '<button class="botao" type="button" data-enviar="1">Criar conta e entrar</button>' +
       '<button class="botao-texto" type="button" data-entrada="voltar">Voltar</button>' +
-      '</form>' + RODAPE + '</section>';
+      '</form>');
   }
 
   function desenhar(): void {
     tela.innerHTML = modo === 'novo' ? telaNovo() : modo === 'entrar' ? telaEntrar() : telaLista();
+    chegando = false;
     const bloco = tela.querySelector<HTMLElement>('.com-google');
     const alvo = bloco?.querySelector<HTMLElement>('.g-botao');
     if (bloco && alvo && deps.google) {
-      const largura = um<HTMLElement>('.entrada', tela).getBoundingClientRect().width;
+      /* O botão do Google fica da largura dos campos do painel. */
+      const largura = um<HTMLElement>('.formulario', tela).getBoundingClientRect().width;
       void deps.google.desenharBotao(alvo, largura).then((pronto) => { if (pronto && bloco.isConnected) bloco.hidden = false; });
     }
   }
@@ -265,13 +303,19 @@ export function criarEntrada(deps: Dependencias): Entrada {
     avisoDoArquivo = '';
     avisoDoGoogle = '';
     ativa = true;
+    chegando = true;
+    /* A entrada usa a largura toda da janela; as telas do app, uma coluna. */
+    document.documentElement.classList.add('na-entrada');
     desenhar();
     window.scrollTo(0, 0);
   }
 
   return {
     mostrar,
-    esconder() { ativa = false; },
+    esconder() {
+      ativa = false;
+      document.documentElement.classList.remove('na-entrada');
+    },
     entrarComGoogle,
   };
 }

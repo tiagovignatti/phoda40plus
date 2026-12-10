@@ -4,6 +4,8 @@ import { abrirArmazem } from './armazem';
 import { registrarAtualizacoes } from './atualizacao';
 import { criarEntrada } from './entrada';
 import { fecharFolha } from './folha';
+import { clientIdDaPagina, criarGoogle } from './google';
+import { mudado } from './modelo';
 import { criarPerfil } from './perfil';
 import { planoDe, planoPorCodigo } from './planos';
 import type { Usuario } from './tipos';
@@ -19,7 +21,24 @@ async function iniciar(): Promise<void> {
   const perfil = criarPerfil({
     duravel: armazem.duravel,
     atual: () => (usuario ? { usuario, plano: planoDe(usuario) } : null),
-    aoTrocarDeUsuario: sair,
+    aoSair: sair,
+    async aoMudarNome(nome) {
+      if (!usuario) return null;
+      const novo = mudado(usuario, { nome }, new Date());
+      try { await armazem.salvar(novo); } catch { return 'Não deu para guardar o nome neste aparelho. Tente de novo.'; }
+      usuario = novo;
+      telas.mostrar(novo, planoDe(novo));
+      return null;
+    },
+    async aoImportarPlano(plano) {
+      if (!usuario) return null;
+      const novo = mudado(usuario, { plano }, new Date());
+      if (!planoDe(novo)) return 'O plano desse backup não vem mais com o app.';
+      try { await armazem.salvar(novo); } catch { return 'Não deu para guardar o plano neste aparelho. Tente de novo.'; }
+      usuario = novo;
+      telas.mostrar(novo, planoDe(novo));
+      return null;
+    },
     async aoApagar(quem) {
       await armazem.remover(quem.id);
       await sair();
@@ -33,7 +52,7 @@ async function iniciar(): Promise<void> {
       if (!usuario) return null;
       if (!codigo.trim()) return 'Escreva o código do plano.';
       if (!plano) return 'Esse código não é de nenhum plano. Confira o código.';
-      const comPlano: Usuario = { ...usuario, plano: { origem: 'embutido', id: plano.id }, atualizadoEm: new Date().toISOString() };
+      const comPlano = mudado(usuario, { plano: { origem: 'embutido', id: plano.id } }, new Date());
       try {
         await armazem.salvar(comPlano);
       } catch {
@@ -45,7 +64,9 @@ async function iniciar(): Promise<void> {
     },
   });
 
-  const entrada = criarEntrada({ armazem, aoEntrar: entrar });
+  const clientId = clientIdDaPagina();
+  const google = clientId ? criarGoogle(clientId, (credencial) => { void entrada.entrarComGoogle(credencial); }) : null;
+  const entrada = criarEntrada({ armazem, google, clientId, aoEntrar: entrar });
 
   /* Depois de uma troca de tela pedida pela pessoa, o foco vai para o começo
      da tela nova, para quem usa teclado ou leitor de tela. */
@@ -66,6 +87,7 @@ async function iniciar(): Promise<void> {
 
   async function sair(): Promise<void> {
     usuario = null;
+    google?.esquecer();
     fecharFolha();
     telas.esconder();
     const esquecer = armazem.definirSessao(null).catch(() => { /* nada a desfazer */ });

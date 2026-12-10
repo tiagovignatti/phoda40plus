@@ -10,27 +10,39 @@ Antes da versão 0.4.0 o app se chamava Phoda 40+ e morava em
 https://tiagovignatti.github.io/phoda40plus/, que deixou de existir. Backups
 exportados com o nome antigo continuam valendo na importação.
 
-Versão 0.4.0. O número fica em `package.json` e aparece na folha de perfil.
+Versão 0.5.0. O número fica em `package.json` e aparece na folha de perfil.
 
-## Usuários
+## Contas
 
-Ao abrir, o app pede para escolher ou criar um usuário. Não há senha nem
-servidor: os dados de cada usuário ficam só no aparelho em que foram criados,
-no IndexedDB do navegador. A sessão fica lembrada até a pessoa tocar em
-“Trocar de usuário”, na folha de perfil (o círculo com a inicial, no topo).
+Ao abrir, o app pede para entrar com o Google ou com um email. Não há senha,
+confirmação de email nem servidor: os dados de cada conta ficam só no aparelho,
+no IndexedDB do navegador. A sessão fica lembrada até a pessoa tocar em “Sair”,
+na folha de perfil (o círculo com a inicial, no topo).
 
-- Um usuário novo começa sem plano. O editor de planos ainda não existe.
-- O plano de `src/plano.ts` só aparece para quem informar o código dele, que é
-  o campo `id` do plano. O código vai em “Tenho um código de plano”, ao criar o
-  usuário ou depois, na aba Treino. Ele não é segredo: o plano viaja dentro da
-  página, que é pública. Serve para o plano de uma pessoa não aparecer para
-  todo mundo.
-- “Exportar backup”, na folha de perfil, gera um arquivo `.json` com os dados
-  do usuário. “Importar backup”, na tela de entrada, traz esse usuário para
-  outro aparelho ou de volta depois de apagar.
+- O email é a chave da conta. Entrar com o Google ou digitando o mesmo email
+  leva à mesma conta, em qualquer combinação.
+- Email novo: o app pergunta como a pessoa quer ser chamada. Pelo Google, o
+  nome vem da conta. Nos dois casos dá para mudar em “Mudar nome”.
+- O Google é feito pela biblioteca oficial (Google Identity Services). O Client
+  ID fica em `package.json`, na chave `prumo.googleClientId`, e vai para a
+  página na montagem. Ele não é segredo. Vazio, ou sem rede para o Google, o
+  botão não aparece e o email continua funcionando.
+- Sem servidor, o app não confere a assinatura do token do Google: confere só
+  para quem ele foi emitido, por quem, se venceu e se o email foi verificado.
+  Basta para saber quem está usando o aparelho, não para proteger dados. Quando
+  houver sincronização, o servidor confere o token.
+- Uma conta nova começa sem plano. O plano de `src/plano.ts` só aparece para
+  quem informar o código dele, que é o campo `id` do plano, em “Tenho um código
+  de plano”, ao criar a conta ou depois, na aba Treino. Ele não é segredo.
+- “Exportar backup”, no perfil, gera um arquivo `.json` com a conta. Na tela de
+  entrada, “Importar backup” traz a conta para outro aparelho. No perfil,
+  “Importar backup” traz só o plano de um backup para a conta aberta, inclusive
+  de backups de antes do login por email.
+- A versão 0.5.0 apagou os perfis antigos, que só tinham nome: não havia email
+  para ligá-los a uma conta.
 
 No iPhone, o app instalado na Tela de Início e o Safari guardam dados em
-lugares separados: crie o usuário dentro do app instalado.
+lugares separados: crie a conta dentro do app instalado.
 
 ## Aparência
 
@@ -121,3 +133,5 @@ antigo.
   `phoda40plus`, de propósito: trocar esse nome deixaria os usuários para trás.
 - No iPhone, cada app instalado na Tela de Início guarda os próprios dados.
   Ao trocar o ícone antigo pelo novo, leve os usuários pelo backup.
+
+© 2026 Tiago Vignatti

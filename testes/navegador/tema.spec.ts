@@ -73,10 +73,10 @@ test.describe('na tela mais estreita, com a letra no maior tamanho', () => {
 
     await abrirPerfil(page, 'Maria Aparecida dos Santos Albuquerque');
     expect(await estouros(page), 'perfil').toEqual([]);
-    await page.getByRole('button', { name: 'Apagar este usuário' }).click();
+    await page.getByRole('button', { name: 'Apagar esta conta' }).click();
     expect(await estouros(page), 'confirmação de apagar').toEqual([]);
     await page.getByRole('button', { name: 'Cancelar' }).click();
-    await page.getByRole('button', { name: 'Trocar de usuário' }).click();
+    await page.getByRole('button', { name: 'Sair' }).click();
     await expect(page.getByText('Quem vai treinar?')).toBeVisible();
     expect(await estouros(page), 'lista de usuários').toEqual([]);
   });

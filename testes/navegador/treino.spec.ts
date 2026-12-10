@@ -40,11 +40,11 @@ test('o objetivo mostra as fases em curso e o detalhe de cada uma', async ({ pag
 test('o foco dá a volta dentro da folha de perfil', async ({ page }) => {
   await abrirPerfil(page, 'Tiago');
   const folha = page.getByRole('dialog');
-  const botoes = ['Fechar', 'Exportar backup', 'Trocar de usuário', 'Apagar este usuário', 'Fechar'];
+  const botoes = ['Fechar', 'Mudar nome', 'Exportar backup', 'Importar backup', 'Sair', 'Apagar esta conta', 'Fechar'];
   for (const nome of botoes) {
     await page.keyboard.press('Tab');
     await expect(folha.getByRole('button', { name: nome })).toBeFocused();
   }
   await page.keyboard.press('Shift+Tab');
-  await expect(folha.getByRole('button', { name: 'Apagar este usuário' })).toBeFocused();
+  await expect(folha.getByRole('button', { name: 'Apagar esta conta' })).toBeFocused();
 });

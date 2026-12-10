@@ -9,6 +9,8 @@ export interface Armazem {
   readonly duravel: boolean;
   /** Todos os usuários deste aparelho, do mais antigo ao mais novo. */
   listar(): Promise<Usuario[]>;
+  /** A conta com esse email (já limpo), se ela estiver neste aparelho. */
+  porEmail(email: string): Promise<Usuario | null>;
   abrir(id: string): Promise<Usuario | null>;
   /** Cria ou substitui o usuário com esse id. */
   salvar(usuario: Usuario): Promise<void>;
@@ -32,7 +34,8 @@ function lerUsuario(bruto: unknown): Usuario | null {
 /* O nome vem de quando o app se chamava Phoda 40+. Fica assim: trocar o nome
    do banco deixaria para trás os usuários já guardados. */
 const BANCO = 'phoda40plus';
-const VERSAO_DO_BANCO = 1;
+/* 2: login por email. Os perfis da versão 1, sem conta, saem na atualização. */
+const VERSAO_DO_BANCO = 2;
 const USUARIOS = 'usuarios';
 const AJUSTES = 'ajustes';
 const SESSAO = 'sessao';
@@ -60,10 +63,14 @@ function abrirBanco(): Promise<IDBDatabase> {
     const desistir = (motivo: unknown): void => { window.clearTimeout(relogio); falha(motivo); };
     let req: IDBOpenDBRequest;
     try { req = indexedDB.open(BANCO, VERSAO_DO_BANCO); } catch (motivo) { desistir(motivo); return; }
-    req.onupgradeneeded = () => {
+    req.onupgradeneeded = (e) => {
       const banco = req.result;
       if (!banco.objectStoreNames.contains(USUARIOS)) banco.createObjectStore(USUARIOS, { keyPath: 'id' });
       if (!banco.objectStoreNames.contains(AJUSTES)) banco.createObjectStore(AJUSTES);
+      if (e.oldVersion >= 1 && e.oldVersion < 2 && req.transaction) {
+        req.transaction.objectStore(USUARIOS).clear();
+        req.transaction.objectStore(AJUSTES).delete(SESSAO);
+      }
     };
     req.onblocked = () => desistir(new Error('O armazenamento está em uso por outra aba.'));
     req.onerror = () => desistir(req.error);
@@ -77,9 +84,15 @@ function abrirBanco(): Promise<IDBDatabase> {
   });
 }
 
+async function procurar(armazem: Pick<Armazem, 'listar'>, email: string): Promise<Usuario | null> {
+  return (await armazem.listar()).find((u) => u.conta.email === email) ?? null;
+}
+
 function armazemDoBanco(banco: IDBDatabase): Armazem {
   return {
     duravel: true,
+
+    porEmail(email) { return procurar(this, email); },
 
     async listar() {
       const brutos = await pedido<unknown[]>(banco.transaction(USUARIOS).objectStore(USUARIOS).getAll());
@@ -131,6 +144,7 @@ export function armazemEmMemoria(): Armazem {
   const ler = (texto: string | undefined): Usuario | null => (texto ? lerUsuario(JSON.parse(texto)) : null);
   return {
     duravel: false,
+    porEmail(email) { return procurar(this, email); },
     async listar() {
       return Array.from(usuarios.values(), ler).filter((u): u is Usuario => u !== null).sort(porIdade);
     },

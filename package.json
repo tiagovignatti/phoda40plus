@@ -1,6 +1,6 @@
 {
   "name": "prumo",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Prumo: treinos da semana e objetivo atual.",
   "scripts": {
@@ -13,5 +13,8 @@
     "@types/node": "26.6.11",
     "esbuild": "0.28.2",
     "typescript": "7.0.2"
+  },
+  "prumo": {
+    "googleClientId": "287954423245-cakdoknhevade1hn9onkgs0vlcd2982b.apps.googleusercontent.com"
   }
 }

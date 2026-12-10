@@ -59,6 +59,10 @@ def montar():
     html = (SRC / "app.html").read_text(encoding="utf-8")
     assert "__APP__" in html
     html = html.replace("__APP__", pacote())
+    # O Client ID do Google não é segredo: vai na página. Vazio, o botão não aparece.
+    ajustes = json.loads((RAIZ / "package.json").read_text(encoding="utf-8")).get("prumo", {})
+    assert "__GOOGLE_CLIENT_ID__" in html
+    html = html.replace("__GOOGLE_CLIENT_ID__", ajustes.get("googleClientId", ""))
     (DIST / "index.html").write_text(html, encoding="utf-8")
 
     for nome in ("sw.js", "manifest.webmanifest"):

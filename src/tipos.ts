@@ -130,28 +130,41 @@ export interface RefPlano {
   id: string;
 }
 
+/** Quem é a pessoa. O email é a chave: entrar com o Google ou digitando o
+    mesmo email leva à mesma conta. Quando os dados forem para um servidor,
+    é por ele que aparelhos diferentes vão achar a mesma conta. */
+export interface Conta {
+  /** Em minúsculas. */
+  email: string;
+  /** Presente depois que a pessoa entrou com o Google ao menos uma vez. */
+  google?: { sub: string };
+}
+
 /** O documento de um usuário. Mudou o formato? Suba VERSAO_DO_DOCUMENTO e
     ensine migrar(), em modelo.ts, a converter o formato antigo. */
 export interface Usuario {
-  versao: 1;
+  versao: 2;
   /** Aleatório, criado no aparelho. Não muda nem quando o nome muda. */
   id: string;
+  conta: Conta;
   perfil: {
+    /** Como a pessoa quer ser chamada. Pode repetir entre contas. */
     nome: string;
     /** Data e hora ISO, em UTC. */
     criadoEm: string;
   };
   /** null: ainda sem plano. */
   plano: RefPlano | null;
+  /** Muda a cada gravação: é o que vai decidir conflitos na sincronização. */
   atualizadoEm: string;
 }
 
-/** O conteúdo de um arquivo de backup. Backups do tempo em que o app se
-    chamava Phoda 40+ trazem app: 'phoda40plus' e continuam valendo. */
+/** O conteúdo de um arquivo de backup. O formato 1 vem de antes do login por
+    email (e às vezes traz app: 'phoda40plus'): dele só se aproveita o plano. */
 export interface Backup {
   app: 'prumo';
   tipo: 'usuario';
-  formato: 1;
+  formato: 2;
   exportadoEm: string;
   usuario: Usuario;
 }

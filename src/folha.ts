@@ -96,7 +96,7 @@ um<HTMLElement>('.fechar', folha).addEventListener('click', fecharFolha);
 
 /** O que recebe foco dentro da folha, na ordem da tela. */
 function focaveis(): HTMLElement[] {
-  return Array.from(folha.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, summary'))
+  return Array.from(folha.querySelectorAll<HTMLElement>('button, a[href], input:not([tabindex="-1"]), select, textarea, summary'))
     .filter((el) => !el.hasAttribute('disabled') && el.getClientRects().length > 0);
 }
 

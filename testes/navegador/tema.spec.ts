@@ -81,3 +81,43 @@ test.describe('na tela mais estreita, com a letra no maior tamanho', () => {
     expect(await estouros(page), 'lista de usuários').toEqual([]);
   });
 });
+
+const LEMA = 'O treino da semana, com o objetivo à vista.';
+
+test('a entrada apresenta o app, e no telefone quem já tem conta vai direto ao painel', async ({ page }) => {
+  await abrir(page);
+  await expect(page.getByText(LEMA)).toBeVisible();
+  await expect(page.getByText('Objetivo em fases')).toBeVisible();
+  await expect(page.locator('.e-pe').getByText(/^Versão \d/)).toBeVisible();
+  /* A amostra do app é só desenho: não entra na leitura da tela. */
+  await expect(page.locator('.amostra')).toHaveAttribute('aria-hidden', 'true');
+
+  await criarUsuario(page, 'Ana');
+  await abrirPerfil(page, 'Ana');
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page.getByText('Quem vai treinar?')).toBeVisible();
+  await expect(page.getByText(LEMA)).toBeHidden();
+  await expect(page.getByText('© 2026 Tiago Vignatti')).toBeVisible();
+});
+
+test.describe('numa janela larga', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false });
+
+  test('a apresentação fica ao lado do painel de entrar, e depois o app volta à coluna', async ({ page }) => {
+    await abrir(page);
+    const lema = await page.getByText(LEMA).boundingBox();
+    const painel = await page.locator('.painel').boundingBox();
+    expect(lema && painel && lema.x + lema.width <= painel.x).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+
+    await criarUsuario(page, 'Ana');
+    await expect(page.getByRole('heading', { name: 'Sem plano' })).toBeVisible();
+    expect(await page.evaluate(() => document.querySelector('#app')?.getBoundingClientRect().width)).toBe(520);
+
+    /* Na janela larga a apresentação continua ao lado da lista de contas. */
+    await abrirPerfil(page, 'Ana');
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(page.getByText('Quem vai treinar?')).toBeVisible();
+    await expect(page.getByText(LEMA)).toBeVisible();
+  });
+});

@@ -1,0 +1,2777 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prumo</title>
+<meta name="description" content="Prumo: treinos da semana e objetivo atual.">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Prumo">
+<meta name="google-client-id" content="287954423245-cakdoknhevade1hn9onkgs0vlcd2982b.apps.googleusercontent.com">
+<style>
+/* Tema: o do aparelho. Fontes, cinzas e gestos do sistema, claro ou escuro
+   conforme o telefone, e uma cor de destaque só (--destaque) para o que é
+   “hoje”, para a seleção e para a ação principal. Verde, amarelo e vermelho
+   ficam para a leitura do joelho e para erro ou ação que apaga. */
+:root{
+  color-scheme:light dark;
+  --fundo:#FFFFFF;
+  --cartao:#F2F2F7;
+  --cartao-2:#E5E5EA;                 /* cartão sob o dedo */
+  --elevado:#FFFFFF;                  /* folha */
+  --vidro:rgba(250,250,252,.8);       /* barra flutuante */
+  --tinta:#000000;
+  --tinta-2:#636366;
+  --tinta-3:#C4C4C8;                  /* setas e pegas, só enfeite */
+  --linha:rgba(60,60,67,.2);
+  --preenchimento:rgba(120,120,128,.16);
+  --destaque:#006F64;
+  --sobre-destaque:#FFFFFF;
+  --destaque-fraco:rgba(0,111,100,.12);
+  --destaque-medio:rgba(0,111,100,.34);
+  --perigo:#C4001A;
+  --sobre-perigo:#FFFFFF;
+  --verde:#34C759;
+  --amarelo:#FFCC00;
+  --vermelho:#FF3B30;
+  --veu:rgba(0,0,0,.36);
+  --sombra:0 10px 30px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.1);
+
+  --margem:20px;
+  --raio:18px;
+  --barra:62px;
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+  --barra-pe:max(14px,calc(var(--sab) - 6px));
+
+  --f-texto:system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-redonda:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+
+  /* O tamanho do texto segue o ajuste do aparelho (ver html, logo abaixo),
+     dentro de um limite que as telas aguentam. Todo o resto é proporção. */
+  --t:clamp(15px,1rem,23px);
+  --t-hero:calc(var(--t)*2);
+  --t-titulo:calc(var(--t)*1.65);
+  --t-titulo2:calc(var(--t)*1.3);
+  --t-titulo3:calc(var(--t)*1.18);
+  --t-apoio:calc(var(--t)*.88);
+  --t-nota:calc(var(--t)*.77);
+  --t-mini:calc(var(--t)*.71);
+  --calha:calc(var(--t)*1.7);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --fundo:#000000;
+    --cartao:#1C1C1E;
+    --cartao-2:#2C2C2E;
+    --elevado:#1C1C1E;
+    --vidro:rgba(36,36,38,.8);
+    --tinta:#FFFFFF;
+    --tinta-2:#A1A1A8;
+    --tinta-3:#5A5A5E;
+    --linha:rgba(84,84,88,.65);
+    --preenchimento:rgba(120,120,128,.3);
+    --destaque:#40D6C4;
+    --sobre-destaque:#00201C;
+    --destaque-fraco:rgba(64,214,196,.16);
+    --destaque-medio:rgba(64,214,196,.36);
+    --perigo:#FF6961;
+    --sobre-perigo:#2A0000;
+    --verde:#30D158;
+    --amarelo:#FFD60A;
+    --vermelho:#FF453A;
+    --veu:rgba(0,0,0,.55);
+    --sombra:0 10px 30px rgba(0,0,0,.5),0 0 0 .5px rgba(255,255,255,.14);
+  }
+  /* Na folha, que já é um cinza elevado, os cartões sobem mais um tom. */
+  .folha{--cartao:#2C2C2E;--cartao-2:#3A3A3C}
+  /* O convite flutua sobre cartões do mesmo cinza: sobe um tom também. */
+  .convite{--elevado:#2C2C2E}
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+/* 17 px é o corpo de texto do iPhone. Onde o navegador entende, o tamanho
+   passa a ser o que a pessoa escolheu em Ajustes > Tela e Brilho > Tamanho
+   do Texto. A segunda condição deixa o Mac de fora, onde esse valor é 13 px. */
+html{
+  font-size:106.25%;background:var(--fundo);
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:var(--sat);
+}
+@supports (font:-apple-system-body) and (-webkit-touch-callout:none){
+  html{font:-apple-system-body}
+}
+body{
+  margin:0;min-height:100dvh;background:var(--fundo);color:var(--tinta);
+  font:400 var(--t)/1.38 var(--f-texto);-webkit-font-smoothing:antialiased;
+  padding-top:var(--sat);overscroll-behavior-y:contain;
+}
+/* Só aparece onde o app desenha por baixo da barra de status (ícones
+   instalados antes deste tema): ali o relógio é sempre branco. */
+body::before{content:"";position:fixed;inset:0 0 auto;height:var(--sat);z-index:20;background:#000}
+html.travado,html.travado body{overflow:hidden}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}
+h1,h2,h3{font-size:inherit;font-weight:inherit}
+ol,ul{list-style:none}
+i{font-style:normal}
+button{
+  font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:inherit;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--destaque);outline-offset:2px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.seta{align-self:center;flex:none;width:8px;height:14px;fill:none;stroke:var(--tinta-3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+#app{max-width:520px;margin:0 auto;padding:0 var(--margem) calc(var(--barra) + var(--barra-pe) + 36px)}
+#tela:focus-visible{outline:none}
+
+/* Topo: a data, quem está usando e a saudação */
+.topo{padding-top:6px}
+.linha-data{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+.data{min-width:0;font-size:var(--t-apoio);font-weight:600;color:var(--tinta-2)}
+/* O círculo com a inicial é o usuário, aqui e na tela de entrada. */
+.eu{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:-4px;border-radius:50%}
+.eu span,.rosto{
+  display:grid;place-items:center;border-radius:50%;background:var(--destaque-fraco);color:var(--destaque);
+  font:600 var(--t)/1 var(--f-redonda);
+}
+.eu span{width:36px;height:36px}
+.eu:active span{opacity:.55}
+.saudacao{margin-top:2px;font:700 var(--t-hero)/1.12 var(--f-redonda);overflow-wrap:anywhere}
+
+/* A semana */
+.semana{display:grid;grid-template-columns:repeat(7,1fr);margin:20px -4px 0}
+.dia{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:2px 2px 4px}
+.dia .dow{font-size:var(--t-mini);font-weight:500;line-height:1;color:var(--tinta-2)}
+.dia .cod{
+  display:grid;place-items:center;width:100%;max-width:calc(var(--t)*2.4);aspect-ratio:1;border-radius:50%;
+  font:600 var(--t)/1 var(--f-redonda);
+}
+.dia .cod.longo{font-size:var(--t-apoio)}
+.dia.folga .cod{color:var(--tinta-2)}
+.dia.e-hoje .cod{color:var(--destaque)}
+.dia:active .cod{background:var(--preenchimento)}
+.dia[aria-pressed="true"] .cod{background:var(--tinta);color:var(--fundo)}
+.dia.e-hoje[aria-pressed="true"] .cod{background:var(--destaque);color:var(--sobre-destaque)}
+
+/* O dia escolhido */
+.cab{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px;margin-top:28px}
+.cab h1,.vazio h1{font:700 var(--t-titulo)/1.15 var(--f-redonda)}
+.selo{
+  align-self:center;padding:3px 10px;border-radius:99px;background:var(--destaque-fraco);color:var(--destaque);
+  font-size:var(--t-nota);font-weight:600;line-height:1.35;
+}
+.quando{font-size:var(--t-apoio);color:var(--tinta-2)}
+.total{margin-left:auto;font-size:var(--t-apoio);color:var(--tinta-2);white-space:nowrap}
+.total b{margin-right:1px;font:600 var(--t-titulo3)/1 var(--f-redonda);color:var(--tinta)}
+.sub{margin-top:6px;font-weight:600;line-height:1.3}
+.contexto{margin-top:3px;font-size:var(--t-apoio);color:var(--tinta-2)}
+
+/* Listas agrupadas: um título pequeno e um cartão com as linhas */
+.b-cab{display:flex;align-items:center;gap:8px;margin:24px 0 8px;padding:0 4px;font-size:var(--t-nota);font-weight:600;line-height:1.3;color:var(--tinta-2)}
+.essencial{padding:1px 8px;border-radius:99px;background:var(--destaque-fraco);color:var(--destaque)}
+.lista,.notas,.usuarios,.acoes,.escada,.doses,.semaforo ol,.tempo{border-radius:var(--raio);background:var(--cartao)}
+.lista,.usuarios,.acoes{overflow:hidden}
+/* O fio entre as linhas começa onde começa o texto, como nas listas do sistema. */
+.lista li + li .item::before,.usuarios li + li .usuario::before,.acoes li + li button::before,
+.notas li + li::before,.escada li + li::before,.doses div + div::before,.semaforo li + li::before,.tempo li + li .fase::before{
+  content:"";position:absolute;top:0;left:var(--recuo,16px);right:0;height:1px;background:var(--linha);
+}
+.item{
+  position:relative;display:grid;grid-template-columns:var(--calha) minmax(0,1fr) auto auto;column-gap:12px;
+  align-items:baseline;align-content:center;
+  --recuo:calc(26px + var(--calha));width:100%;min-height:56px;padding:12px 14px;
+}
+.item:active,.usuario:active,.acoes button:active,.casa:active,.proximo:active{background:var(--cartao-2)}
+.item:focus-visible,.usuario:focus-visible,.acoes button:focus-visible{outline-offset:-3px;border-radius:calc(var(--raio) - 3px)}
+.item .t{text-align:right;font:500 var(--t-apoio)/1 var(--f-redonda);font-variant-numeric:tabular-nums;color:var(--tinta-2)}
+.item .nome{font-weight:500;line-height:1.25}
+.dose{text-align:right;white-space:nowrap;font:600 var(--t)/1.25 var(--f-redonda);font-variant-numeric:tabular-nums}
+.dose span{display:block}
+.dose i{margin-left:3px;font:400 var(--t-nota)/1 var(--f-texto);color:var(--tinta-2)}
+.dose small{display:block;margin-top:1px;font:400 var(--t-nota)/1.25 var(--f-texto);color:var(--tinta-2)}
+
+/* Cartões de uma linha só: a sessão de casa e o próximo treino */
+.casa,.proximo{
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:12px;
+  width:100%;min-height:56px;padding:12px 14px 12px 16px;border-radius:var(--raio);background:var(--cartao);
+}
+.proximo{margin-top:24px}
+.c-rot{display:block;font-size:var(--t-nota);line-height:1.3;color:var(--tinta-2)}
+.c-nome{display:block;font-weight:500;line-height:1.25}
+.c-rot + .c-nome{margin-top:1px}
+
+/* Futevôlei, descanso e telas sem plano */
+.vazio{margin-top:28px}
+.hora{margin-top:12px;font:700 calc(var(--t)*3.6)/1 var(--f-redonda);font-variant-numeric:tabular-nums}
+.hora small{display:block;margin-top:8px;font:400 var(--t-apoio)/1.38 var(--f-texto);color:var(--tinta-2)}
+.notas{margin-top:22px}
+.notas li{position:relative;padding:13px 16px;line-height:1.36}
+
+/* Entrada: a marca pendurada num fio de prumo, o que o app faz, o painel de
+   entrar, uma amostra do app e o rodapé. Em tela larga, duas colunas. */
+html.na-entrada #app{max-width:600px;padding-bottom:0}
+.entrada{
+  --queda:30px;display:flex;flex-direction:column;min-height:calc(100dvh - var(--sat));
+  padding:var(--queda) 0 calc(var(--sab) + 22px);
+}
+.e-topo{display:flex;align-items:center;gap:11px}
+/* O peso gira em torno do alto da tela, onde o fio está preso. */
+.prumo{position:relative;flex:none;width:calc(var(--t)*1.24);color:var(--destaque);transform-origin:50% calc(var(--queda)*-1)}
+.prumo svg{display:block;width:100%;height:auto;fill:currentColor}
+.prumo::before{content:"";position:absolute;left:50%;bottom:calc(100% - 2px);width:1.5px;height:100vh;margin-left:-.75px;background:currentColor}
+.chegando .prumo{animation:assentar 2.4s ease-in-out both}
+@keyframes assentar{
+  0%{transform:rotate(9deg)}
+  26%{transform:rotate(-5deg)}
+  50%{transform:rotate(2.6deg)}
+  72%{transform:rotate(-1.1deg)}
+  88%{transform:rotate(.4deg)}
+  100%{transform:none}
+}
+.marca{font:700 var(--t-titulo2)/1 var(--f-redonda);letter-spacing:-.01em}
+.e-meio{display:grid;grid-template-columns:minmax(0,1fr);row-gap:30px;margin-top:34px}
+.lema{max-width:15em;font:700 var(--t-hero)/1.1 var(--f-redonda);letter-spacing:-.018em;text-wrap:balance}
+.lema-sub{max-width:30em;margin-top:12px;color:var(--tinta-2);text-wrap:pretty}
+.painel{width:100%;max-width:400px}
+.pergunta{font:700 var(--t-titulo2)/1.15 var(--f-redonda)}
+.entrada .sub{overflow-wrap:anywhere;margin-top:8px;font-weight:400;color:var(--tinta-2)}
+
+/* A amostra repete, parada, o que as telas do app mostram. */
+.amostra{max-width:400px;padding:14px 16px 18px;border-radius:var(--raio);background:var(--cartao)}
+.am-semana{display:grid;grid-template-columns:repeat(7,1fr);margin:0 -6px}
+.am-dia{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.am-dia i{font-size:var(--t-mini);font-weight:500;line-height:1;color:var(--tinta-2)}
+.am-dia b{
+  display:grid;place-items:center;width:100%;max-width:calc(var(--t)*2.1);aspect-ratio:1;border-radius:50%;
+  font:600 var(--t-apoio)/1 var(--f-redonda);
+}
+.am-dia.folga b{color:var(--tinta-2)}
+.am-dia.hoje b{background:var(--destaque);color:var(--sobre-destaque)}
+.am-treino{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--linha)}
+.am-treino > b{font:700 var(--t-titulo3)/1.15 var(--f-redonda)}
+.am-total{margin-left:auto;font-size:var(--t-apoio);color:var(--tinta-2);white-space:nowrap}
+.am-total b{margin-right:1px;font:600 var(--t)/1 var(--f-redonda);color:var(--tinta)}
+.am-fase{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px 10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--linha)}
+.am-nome{font-weight:500;line-height:1.25}
+.am-datas{font-size:var(--t-apoio);color:var(--tinta-2)}
+.am-fase .trilha{flex:none;width:100%;margin-top:9px}
+.am-fase .barra{background:var(--destaque-medio)}
+
+.fatos{display:grid;margin-top:34px}
+.fatos div{padding:14px 0;border-top:1px solid var(--linha)}
+.fatos dt{font-weight:600;line-height:1.3}
+.fatos dd{margin-top:2px;font-size:var(--t-apoio);color:var(--tinta-2);text-wrap:pretty}
+.fatos-nota{padding-top:14px;border-top:1px solid var(--linha);font-size:var(--t-nota);line-height:1.4;color:var(--tinta-2)}
+.e-pe{
+  display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;margin-top:auto;padding-top:36px;
+  font-size:var(--t-nota);line-height:1.4;color:var(--tinta-2);
+}
+.direitos{display:flex;flex-wrap:wrap;gap:0 16px}
+
+/* Em tela estreita, quem já tem conta no aparelho vai direto ao painel. */
+@media (max-width:899.98px){
+  .entrada:not(.inicio) :is(.apresenta,.amostra,.fatos,.fatos-nota){display:none}
+  .entrada:not(.inicio) .pergunta{font-size:var(--t-hero);line-height:1.12}
+}
+@media (min-width:900px){
+  html.na-entrada #app{max-width:1120px;padding-left:40px;padding-right:40px}
+  .entrada{--queda:44px}
+  .e-meio{
+    grid-template-columns:minmax(0,1fr) 416px;grid-template-areas:"lema painel" "amostra painel";
+    column-gap:56px;row-gap:32px;align-items:center;margin:auto 0;padding:32px 0 40px;
+  }
+  .apresenta{grid-area:lema;align-self:end}
+  .amostra{grid-area:amostra;align-self:start}
+  .lema{font-size:calc(var(--t)*2.9);line-height:1.04}
+  .lema-sub{margin-top:18px;font-size:var(--t-titulo3);line-height:1.4}
+  /* O painel vira um cartão, e o que nele era cartão sobe para o fundo da página. */
+  .painel{grid-area:painel;max-width:none;padding:34px 32px 26px;border-radius:28px;background:var(--cartao)}
+  .painel > *{--cartao:var(--fundo)}
+  .fatos{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:40px;margin-top:0;border-top:1px solid var(--linha)}
+  .fatos div{padding:18px 0 20px;border-top:0}
+  .e-pe{margin-top:0;padding-top:18px}
+}
+.alerta{margin-top:16px;padding:12px 16px;border-radius:14px;background:var(--cartao);font-size:var(--t-apoio);line-height:1.38}
+.usuarios{margin-top:26px}
+.usuario{
+  position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:12px;
+  --recuo:66px;width:100%;min-height:60px;padding:10px 14px;
+}
+.rosto{width:40px;height:40px;font-size:var(--t-titulo3)}
+.u-texto{min-width:0}
+.u-nome{display:block;font-weight:500;line-height:1.25;overflow-wrap:anywhere}
+.u-email{display:block;margin-top:1px;font-size:var(--t-nota);line-height:1.3;color:var(--tinta-2);overflow-wrap:anywhere}
+.com-google{margin-top:24px}
+.g-botao{display:flex;justify-content:center;min-height:44px}
+.ou{display:flex;align-items:center;gap:12px;margin-top:20px;font-size:var(--t-nota);color:var(--tinta-2)}
+.ou::before,.ou::after{content:"";flex:1;height:1px;background:var(--linha)}
+.com-google + .formulario{margin-top:12px}
+.botao{
+  display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:18px;padding:12px 20px;
+  border-radius:99px;background:var(--destaque);color:var(--sobre-destaque);font-weight:600;line-height:1.25;text-align:center;
+}
+.botao:active{opacity:.7}
+.botao[disabled]{opacity:.45}
+.botao.suave{background:var(--destaque-fraco);color:var(--destaque)}
+.botao.perigo{background:var(--perigo);color:var(--sobre-perigo)}
+.botao-texto{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;font-weight:500;color:var(--destaque)}
+.botao-texto:active{opacity:.55}
+.formulario{margin-top:24px}
+.campo label{display:block;padding:0 4px;font-size:var(--t-nota);font-weight:600;color:var(--tinta-2)}
+.campo input{
+  display:block;width:100%;min-height:50px;margin:6px 0 0;padding:12px 16px;border:0;border-radius:14px;
+  background:var(--cartao);color:var(--tinta);font:400 var(--t)/1.25 var(--f-texto);caret-color:var(--destaque);
+  -webkit-appearance:none;appearance:none;
+}
+.campo input:focus{outline:none;box-shadow:0 0 0 2px var(--destaque)}
+.campo input[aria-invalid="true"]{box-shadow:0 0 0 2px var(--perigo)}
+.erro{margin-top:8px;font-size:var(--t-apoio);font-weight:500;line-height:1.38;color:var(--perigo)}
+.revela{margin-top:10px}
+.revela summary{
+  display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:500;color:var(--destaque);cursor:pointer;
+  list-style:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;
+}
+.revela summary::-webkit-details-marker{display:none}
+.revela summary::after{content:"";width:7px;height:7px;margin-top:-3px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.revela[open] summary::after{margin-top:3px;transform:rotate(-135deg)}
+.revela .campo{margin-top:4px}
+.vazio .revela{margin-top:14px}
+.vazio .formulario{margin-top:0}
+
+/* Objetivo */
+.agora{margin-top:6px}
+.rot{font-size:var(--t-apoio);font-weight:600;color:var(--destaque)}
+.agora h1{margin-top:2px;font:700 var(--t-titulo)/1.15 var(--f-redonda)}
+.agora h1 + h1{margin-top:4px}
+.resumo{margin-top:10px;color:var(--tinta-2)}
+.tempo{margin-top:26px;padding:0 16px}
+.eixo{position:relative;height:calc(var(--t-mini)*2 + 24px);border-bottom:1px solid var(--linha)}
+.eixo .mes{position:absolute;bottom:7px;font-size:var(--t-mini);line-height:1;color:var(--tinta-2);transform:translateX(4px)}
+.eixo .mes::before{content:"";position:absolute;left:-4px;bottom:-7px;width:1px;height:12px;background:var(--linha)}
+.eixo .aqui{position:absolute;top:9px;font-size:var(--t-mini);line-height:1;font-weight:600;color:var(--destaque);transform:translateX(-50%);white-space:nowrap}
+.eixo .aqui.esq{transform:none}
+.eixo .aqui.dir{transform:translateX(-100%)}
+.fase{position:relative;display:block;--recuo:0px;width:100%;padding:14px 0 15px}
+.fase:active{opacity:.6}
+.f-cab{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px 10px}
+.f-nome{min-width:0;font-weight:500;line-height:1.25}
+.f-datas{font:500 var(--t-apoio)/1 var(--f-redonda);font-variant-numeric:tabular-nums;color:var(--tinta-2);white-space:nowrap}
+.trilha{position:relative;display:block;height:6px;margin-top:11px;border-radius:3px;background:var(--preenchimento)}
+.barra{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--tinta-2);overflow:hidden}
+.fase.agora-f .barra{background:var(--destaque-medio)}
+.cheio{position:absolute;left:0;top:0;bottom:0;background:var(--destaque)}
+.fase.futuro .barra{background:none;box-shadow:inset 0 0 0 1.5px var(--tinta-2)}
+.fase.aberta .barra{background:linear-gradient(to right,var(--tinta-2),transparent);border-radius:3px 0 0 3px}
+.marco{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--cartao)}
+.agulha{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:1px;background:var(--destaque)}
+.f-estado{display:block;margin-top:10px;font-size:var(--t-apoio);color:var(--tinta-2)}
+.fase.agora-f .f-estado{color:var(--tinta)}
+.f-crit{display:block;margin-top:3px;font-size:var(--t-apoio);line-height:1.38;color:var(--tinta-2)}
+
+.semaforo h2{margin:28px 0 8px;padding:0 4px;font-size:var(--t-nota);font-weight:600;line-height:1.3;color:var(--tinta-2)}
+.semaforo li{position:relative;display:grid;grid-template-columns:10px auto 1fr;column-gap:10px;align-items:baseline;--recuo:36px;padding:13px 16px}
+.luz{align-self:start;margin-top:.42em;width:10px;height:10px;border-radius:50%}
+.luz.verde{background:var(--verde)}.luz.amarelo{background:var(--amarelo)}.luz.vermelho{background:var(--vermelho)}
+.faixa{min-width:2.1em;font:600 var(--t)/1.3 var(--f-redonda);font-variant-numeric:tabular-nums}
+.s-txt{font-size:var(--t-apoio);line-height:1.38;color:var(--tinta-2)}
+.s-txt b{color:var(--tinta);font-weight:600}
+
+/* Barra inferior: uma cápsula que flutua sobre o conteúdo */
+.abas{position:fixed;left:0;right:0;bottom:var(--barra-pe);z-index:30;display:flex;justify-content:center;pointer-events:none}
+.abas div{
+  pointer-events:auto;display:grid;grid-template-columns:1fr 1fr;gap:2px;height:var(--barra);padding:4px;border-radius:99px;
+  background:var(--vidro);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  box-shadow:var(--sombra);
+}
+.aba{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:104px;padding:0 16px;border-radius:99px;
+  font-size:11px;font-weight:600;line-height:1;color:var(--tinta-2);
+}
+.aba svg{width:24px;height:24px;flex:none}
+.aba[aria-current="page"]{background:var(--preenchimento);color:var(--destaque)}
+.aba:active{opacity:.6}
+
+/* Folha de detalhe */
+.fundo{position:fixed;inset:0;z-index:40;background:var(--veu);opacity:0;transition:opacity .3s ease}
+.fundo.on{opacity:1}
+.folha{
+  position:fixed;left:0;right:0;bottom:0;z-index:41;max-width:520px;margin:0 auto;max-height:90dvh;overflow-y:auto;
+  background:var(--elevado);border-radius:28px 28px 0 0;padding:0 var(--margem) calc(var(--sab) + 28px);
+  transform:translateY(103%);transition:transform .42s cubic-bezier(.32,.72,0,1);
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+}
+.folha.on{transform:none}
+.pega{position:sticky;top:0;z-index:1;display:flex;justify-content:center;align-items:flex-start;height:28px;margin:0 calc(var(--margem)*-1);background:var(--elevado);border-radius:28px 28px 0 0;touch-action:none}
+.pega::before{content:"";width:36px;height:5px;margin-top:8px;border-radius:3px;background:var(--tinta-3)}
+.fechar{position:absolute;right:8px;top:8px;z-index:2;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--tinta-2)}
+.fechar::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--preenchimento)}
+.fechar:active::before{background:var(--cartao-2)}
+.fechar svg{position:relative;width:12px;height:12px}
+.folha h2{margin-top:8px;padding-right:40px;font:700 var(--t-titulo2)/1.2 var(--f-redonda)}
+.onde{overflow-wrap:anywhere;margin-top:4px;font-size:var(--t-apoio);color:var(--tinta-2)}
+.unica{margin-top:18px;font:700 calc(var(--t)*3)/1 var(--f-redonda);font-variant-numeric:tabular-nums}
+.unica i,.doses dd i{margin-left:5px;font:400 var(--t-apoio)/1 var(--f-texto);color:var(--tinta-2)}
+.unica small{display:block;margin-top:6px;font:400 var(--t-apoio)/1.2 var(--f-texto);color:var(--tinta-2)}
+.doses{margin-top:18px}
+.doses div{position:relative;display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 16px}
+.doses dd{font:600 var(--t-titulo3)/1.2 var(--f-redonda);font-variant-numeric:tabular-nums;white-space:nowrap}
+.regra{margin-top:18px;padding:12px 16px;border-radius:14px;background:var(--destaque-fraco);font-size:var(--t-apoio);font-weight:500;line-height:1.4}
+.folha h3{margin-top:22px;font-size:var(--t-nota);font-weight:600;line-height:1.3;color:var(--tinta-2)}
+.folha h3 + p{margin-top:4px;line-height:1.45}
+.corrido{margin-top:14px;line-height:1.45}
+.escada{margin-top:8px}
+.escada li{position:relative;display:grid;grid-template-columns:1.5em 1fr;column-gap:8px;align-items:baseline;--recuo:calc(24px + 1.5em);padding:12px 16px}
+.escada .n{font:600 var(--t)/1.3 var(--f-redonda);color:var(--tinta-2)}
+.e-nome{display:block;line-height:1.3}
+.e-data{display:block;margin-top:2px;font-size:var(--t-nota);color:var(--tinta-2)}
+.escada li.atual .n{color:var(--destaque)}
+.escada li.atual .e-data{color:var(--destaque);font-weight:600}
+.miudo{margin-top:10px;font-size:var(--t-nota);line-height:1.4;color:var(--tinta-2)}
+.acoes{margin-top:20px}
+.acoes button{position:relative;display:block;width:100%;padding:13px 16px;font-weight:500;line-height:1.3;color:var(--destaque)}
+.acoes button.perigo{color:var(--perigo)}
+.acoes small{display:block;margin-top:2px;font-size:var(--t-nota);font-weight:400;line-height:1.38;color:var(--tinta-2)}
+.dupla{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* Perguntas da ficha: o convite, as opções e a lista de respostas */
+.convite{
+  position:fixed;left:var(--margem);right:var(--margem);bottom:calc(var(--barra) + var(--barra-pe) + 12px);z-index:34;max-width:480px;margin:0 auto;
+  padding:14px 16px 6px;border-radius:22px;background:var(--elevado);box-shadow:var(--sombra);
+}
+.aviso:not([hidden]) ~ .convite{bottom:calc(var(--barra) + var(--barra-pe) + 76px)}
+.cv-texto{font-weight:600;line-height:1.3}
+.cv-conta{margin-top:3px;font-size:var(--t-nota);line-height:1.38;color:var(--tinta-2)}
+.cv-botoes{display:flex;align-items:center;gap:18px;margin-top:10px}
+.cv-botoes .botao{width:auto;min-height:44px;margin-top:0;padding:9px 22px}
+.cv-botoes .botao-texto{margin-top:0}
+.guardou{margin-top:8px;font-size:var(--t-apoio);font-weight:600;color:var(--destaque)}
+.opcoes button[aria-pressed="true"]{font-weight:700}
+.opcoes button[aria-pressed="true"] span::after{content:" ✓"}
+.fila-botoes{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 18px}
+.botao-texto.perigo{color:var(--perigo)}
+.resposta{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}
+.r-rotulo{display:block;font-size:var(--t-nota);font-weight:400;line-height:1.3;color:var(--tinta-2)}
+.r-valor{display:block;margin-top:1px;color:var(--tinta);overflow-wrap:anywhere}
+.r-data{display:block;margin-top:1px;font-size:var(--t-nota);font-weight:400;line-height:1.3;color:var(--tinta-2)}
+.resumo-caixa{margin-top:18px;padding:14px 16px 16px;border-radius:var(--raio);background:var(--cartao)}
+.folha .resumo-caixa h3{margin-top:0}
+.resumo-corpo p{margin-top:6px;line-height:1.42;overflow-wrap:anywhere}
+.resumo-estado{margin-top:4px;font-size:var(--t-apoio);line-height:1.38;color:var(--tinta-2)}
+.resumo-caixa .botao{min-height:44px;margin-top:12px}
+
+/* Aviso de versão nova */
+.aviso{
+  position:fixed;left:var(--margem);right:var(--margem);bottom:calc(var(--barra) + var(--barra-pe) + 12px);z-index:35;max-width:480px;margin:0 auto;
+  display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 7px 7px 18px;
+  border-radius:99px;background:var(--tinta);color:var(--fundo);font-size:var(--t-apoio);box-shadow:var(--sombra);
+}
+.aviso button{padding:9px 15px;border-radius:99px;background:var(--fundo);color:var(--tinta);font-weight:600;line-height:1.2}
+
+@media (prefers-reduced-motion:reduce){
+  .fundo,.folha{transition:none}
+  .chegando .prumo{animation:none}
+}
+/* O nome no perfil, com o lápis que abre “Mudar nome”. */
+.nome-linha{display:flex;align-items:center;gap:2px;padding-right:40px}
+.folha .nome-linha h2{min-width:0;padding-right:0;overflow-wrap:anywhere}
+.lapis{flex:none;display:grid;place-items:center;width:40px;height:40px;margin-top:8px;border-radius:50%;color:var(--tinta-2)}
+.lapis svg{width:17px;height:17px}
+.lapis:active{background:var(--preenchimento)}
+/* As perguntas do perfil ocupam a tela toda no telefone, com a pergunta grande. */
+@media (max-width:599.98px){
+  .folha.cheia{top:0;max-height:none;border-radius:0;padding-top:var(--sat)}
+  .folha.cheia .pega{border-radius:0}
+  .folha.cheia h2{margin-top:28px;font-size:var(--t-titulo);line-height:1.15}
+  .folha.cheia .guardou + h2{margin-top:12px}
+}
+@media (min-width:600px){
+  .folha{border-radius:28px;bottom:24px}
+}
+</style>
+</head>
+<body>
+<div id="app"><main id="tela" tabindex="-1"></main></div>
+
+<nav class="abas" aria-label="Seções" hidden>
+  <div>
+    <button class="aba" data-aba="treino" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9.5v5M6.5 6.5v11M17.5 6.5v11M21 9.5v5M6.5 12h11"/></svg>
+      Treino
+    </button>
+    <button class="aba" data-aba="objetivo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".5"/></svg>
+      Objetivo
+    </button>
+  </div>
+</nav>
+
+<div class="fundo" hidden></div>
+<section class="folha" role="dialog" aria-modal="true" aria-labelledby="folha-titulo" tabindex="-1" hidden>
+  <div class="pega" aria-hidden="true"></div>
+  <button class="fechar" aria-label="Fechar">
+    <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg>
+  </button>
+  <div class="conteudo"></div>
+</section>
+
+<div class="aviso" role="status" hidden>
+  <span>Tem versão nova do app.</span>
+  <button type="button">Atualizar</button>
+</div>
+
+<aside class="convite" aria-label="Pergunta para o seu perfil" hidden>
+  <p class="cv-texto"></p>
+  <p class="cv-conta"></p>
+  <div class="cv-botoes">
+    <button class="botao" type="button" data-convite="responder">Responder</button>
+    <button class="botao-texto" type="button" data-convite="depois">Agora não</button>
+  </div>
+</aside>
+
+<script>
+"use strict";
+(() => {
+  // src/modelo.ts
+  var VERSAO_DO_DOCUMENTO = 2;
+  var TAMANHO_MAXIMO_DO_NOME = 40;
+  var TAMANHO_MAXIMO_DO_EMAIL = 254;
+  var ErroDeFormato = class extends Error {
+    constructor(mensagem) {
+      super(mensagem);
+      this.name = "ErroDeFormato";
+    }
+  };
+  function novoId() {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  function limparNome(bruto) {
+    return bruto.normalize("NFC").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function problemaNoNome(nome) {
+    if (!nome) return "Escreva um nome.";
+    if (Array.from(nome).length > TAMANHO_MAXIMO_DO_NOME) return "Use até " + TAMANHO_MAXIMO_DO_NOME + " caracteres.";
+    return null;
+  }
+  function limparEmail(bruto) {
+    return bruto.normalize("NFC").trim().toLowerCase();
+  }
+  function problemaNoEmail(email) {
+    if (!email) return "Escreva seu email.";
+    if (email.length > TAMANHO_MAXIMO_DO_EMAIL || !/^[^\s@]+@[^\s@]+\.[^\s@.]+$/.test(email)) {
+      return "Esse email não parece completo. Confira e tente de novo.";
+    }
+    return null;
+  }
+  function inicial(nome) {
+    const primeira = Array.from(nome.trim())[0];
+    return primeira ? primeira.toLocaleUpperCase("pt-BR") : "?";
+  }
+  function novoUsuario(conta2, nome, plano, agora) {
+    const quando = agora.toISOString();
+    return { versao: 2, id: novoId(), conta: conta2, perfil: { nome, criadoEm: quando }, plano, atualizadoEm: quando };
+  }
+  function mudado(usuario, mudanca, agora) {
+    const { nome, ...resto } = mudanca;
+    return {
+      ...usuario,
+      ...resto,
+      perfil: nome === void 0 ? usuario.perfil : { ...usuario.perfil, nome },
+      atualizadoEm: agora.toISOString()
+    };
+  }
+  function objeto(valor) {
+    return typeof valor === "object" && valor !== null && !Array.isArray(valor) ? valor : null;
+  }
+  function dataISO(valor) {
+    if (typeof valor !== "string") return null;
+    const tempo = Date.parse(valor);
+    return Number.isNaN(tempo) ? null : new Date(tempo).toISOString();
+  }
+  function refPlano(valor) {
+    if (valor === null || valor === void 0) return null;
+    const d = objeto(valor);
+    if (!d || d.origem !== "embutido" || typeof d.id !== "string" || !/^[a-z0-9-]{1,40}$/.test(d.id)) {
+      throw new ErroDeFormato("O plano guardado nesses dados não tem um formato conhecido.");
+    }
+    return { origem: "embutido", id: d.id };
+  }
+  function conta(valor) {
+    const d = objeto(valor);
+    const email = typeof d?.email === "string" ? limparEmail(d.email) : "";
+    if (!d || problemaNoEmail(email)) return null;
+    if (d.google === void 0) return { email };
+    const g = objeto(d.google);
+    if (!g || typeof g.sub !== "string" || !/^[0-9A-Za-z_-]{1,255}$/.test(g.sub)) return null;
+    return { email, google: { sub: g.sub } };
+  }
+  function migrar(bruto) {
+    const d = objeto(bruto);
+    const versao = d?.versao;
+    if (!d || typeof versao !== "number" || !Number.isInteger(versao) || versao < 1) {
+      throw new ErroDeFormato("Esses dados não são de um usuário do Prumo.");
+    }
+    if (versao > VERSAO_DO_DOCUMENTO) {
+      throw new ErroDeFormato("Esses dados vieram de uma versão mais nova do app. Atualize o app e tente de novo.");
+    }
+    if (versao < 2) throw new ErroDeFormato("Esse perfil é de antes do login por email.");
+    const perfil = objeto(d.perfil);
+    const nome = typeof perfil?.nome === "string" ? limparNome(perfil.nome) : "";
+    const criadoEm = dataISO(perfil?.criadoEm);
+    const aConta = conta(d.conta);
+    if (typeof d.id !== "string" || !/^[a-z0-9]{8,64}$/.test(d.id) || !criadoEm || !aConta || problemaNoNome(nome)) {
+      throw new ErroDeFormato("Os dados desse usuário estão incompletos.");
+    }
+    return {
+      versao: 2,
+      id: d.id,
+      conta: aConta,
+      perfil: { nome, criadoEm },
+      plano: refPlano(d.plano),
+      atualizadoEm: dataISO(d.atualizadoEm) ?? criadoEm
+    };
+  }
+
+  // src/ficha.ts
+  var TAMANHO_MAXIMO_DA_RESPOSTA = 120;
+  var FATOS_POR_CHAVE = 60;
+  function diaLocal(d) {
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  }
+  function novaFicha(id, agora) {
+    return { versao: 1, id, fatos: [], adiadas: {}, silencioAte: null, atualizadoEm: agora.toISOString() };
+  }
+  function fato(bruto) {
+    const d = objeto(bruto);
+    const registradoEm = dataISO(d?.registradoEm);
+    if (!d || !registradoEm || typeof d.chave !== "string" || !/^[a-z0-9-]{1,40}$/.test(d.chave)) return null;
+    if (typeof d.em !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d.em) || d.origem !== "resposta") return null;
+    const valor = d.valor;
+    const serve = typeof valor === "number" ? Number.isFinite(valor) : typeof valor === "string" && valor.length > 0 && valor.length <= TAMANHO_MAXIMO_DA_RESPOSTA;
+    if (!serve) return null;
+    return { chave: d.chave, valor, em: d.em, origem: "resposta", registradoEm };
+  }
+  function migrarFicha(bruto) {
+    const d = objeto(bruto);
+    if (!d || d.versao !== 1 || typeof d.id !== "string" || !/^[a-z0-9]{8,64}$/.test(d.id) || !Array.isArray(d.fatos)) {
+      throw new ErroDeFormato("Esses dados não são uma ficha do Prumo.");
+    }
+    const adiadas = {};
+    for (const [id, ate] of Object.entries(objeto(d.adiadas) ?? {})) {
+      const quando = dataISO(ate);
+      if (quando && /^[a-z0-9-]{1,40}$/.test(id)) adiadas[id] = quando;
+    }
+    return {
+      versao: 1,
+      id: d.id,
+      fatos: d.fatos.map(fato).filter((f) => f !== null),
+      adiadas,
+      silencioAte: dataISO(d.silencioAte),
+      atualizadoEm: dataISO(d.atualizadoEm) ?? (/* @__PURE__ */ new Date(0)).toISOString()
+    };
+  }
+  function fatoAtual(ficha, chave) {
+    for (let i = ficha.fatos.length - 1; i >= 0; i--) {
+      const f = ficha.fatos[i];
+      if (f && f.chave === chave) return f;
+    }
+    return null;
+  }
+  function comFato(ficha, chave, valor, agora) {
+    const novo = { chave, valor, em: diaLocal(agora), origem: "resposta", registradoEm: agora.toISOString() };
+    const daChave = ficha.fatos.filter((f) => f.chave === chave);
+    const sobrando = new Set(daChave.slice(0, Math.max(0, daChave.length + 1 - FATOS_POR_CHAVE)));
+    const { [chave]: _, ...adiadas } = ficha.adiadas;
+    return { ...ficha, fatos: [...ficha.fatos.filter((f) => !sobrando.has(f)), novo], adiadas, atualizadoEm: agora.toISOString() };
+  }
+  function semChave(ficha, chave, agora) {
+    return { ...ficha, fatos: ficha.fatos.filter((f) => f.chave !== chave), atualizadoEm: agora.toISOString() };
+  }
+  function adiada(ficha, chave, perguntaAte, silencioAte, agora) {
+    return {
+      ...ficha,
+      adiadas: { ...ficha.adiadas, [chave]: perguntaAte.toISOString() },
+      silencioAte: silencioAte.toISOString(),
+      atualizadoEm: agora.toISOString()
+    };
+  }
+
+  // src/armazem.ts
+  function porIdade(a, b) {
+    return a.perfil.criadoEm.localeCompare(b.perfil.criadoEm) || a.id.localeCompare(b.id);
+  }
+  function lerUsuario(bruto) {
+    try {
+      return migrar(bruto);
+    } catch {
+      return null;
+    }
+  }
+  function lerFicha(bruto) {
+    try {
+      return migrarFicha(bruto);
+    } catch {
+      return null;
+    }
+  }
+  var BANCO = "phoda40plus";
+  var VERSAO_DO_BANCO = 3;
+  var USUARIOS = "usuarios";
+  var FICHAS = "fichas";
+  var AJUSTES = "ajustes";
+  var SESSAO = "sessao";
+  var ESPERA_MAXIMA_MS = 4e3;
+  function pedido(req) {
+    return new Promise((ok, falha) => {
+      req.onsuccess = () => ok(req.result);
+      req.onerror = () => falha(req.error ?? new Error("Falha ao ler os dados."));
+    });
+  }
+  function concluida(t) {
+    return new Promise((ok, falha) => {
+      t.oncomplete = () => ok();
+      t.onabort = () => falha(t.error ?? new Error("A gravação foi interrompida."));
+      t.onerror = () => falha(t.error ?? new Error("Falha ao gravar os dados."));
+    });
+  }
+  function abrirBanco() {
+    return new Promise((ok, falha) => {
+      const relogio = window.setTimeout(() => falha(new Error("O armazenamento não respondeu.")), ESPERA_MAXIMA_MS);
+      const desistir = (motivo) => {
+        window.clearTimeout(relogio);
+        falha(motivo);
+      };
+      let req;
+      try {
+        req = indexedDB.open(BANCO, VERSAO_DO_BANCO);
+      } catch (motivo) {
+        desistir(motivo);
+        return;
+      }
+      req.onupgradeneeded = (e) => {
+        const banco = req.result;
+        if (!banco.objectStoreNames.contains(USUARIOS)) banco.createObjectStore(USUARIOS, { keyPath: "id" });
+        if (!banco.objectStoreNames.contains(AJUSTES)) banco.createObjectStore(AJUSTES);
+        if (!banco.objectStoreNames.contains(FICHAS)) banco.createObjectStore(FICHAS, { keyPath: "id" });
+        if (e.oldVersion >= 1 && e.oldVersion < 2 && req.transaction) {
+          req.transaction.objectStore(USUARIOS).clear();
+          req.transaction.objectStore(AJUSTES).delete(SESSAO);
+        }
+      };
+      req.onblocked = () => desistir(new Error("O armazenamento está em uso por outra aba."));
+      req.onerror = () => desistir(req.error);
+      req.onsuccess = () => {
+        window.clearTimeout(relogio);
+        const banco = req.result;
+        banco.onversionchange = () => banco.close();
+        ok(banco);
+      };
+    });
+  }
+  async function procurar(armazem, email) {
+    return (await armazem.listar()).find((u) => u.conta.email === email) ?? null;
+  }
+  function armazemDoBanco(banco) {
+    return {
+      duravel: true,
+      porEmail(email) {
+        return procurar(this, email);
+      },
+      async listar() {
+        const brutos = await pedido(banco.transaction(USUARIOS).objectStore(USUARIOS).getAll());
+        return brutos.map(lerUsuario).filter((u) => u !== null).sort(porIdade);
+      },
+      async abrir(id) {
+        return lerUsuario(await pedido(banco.transaction(USUARIOS).objectStore(USUARIOS).get(id)));
+      },
+      async salvar(usuario) {
+        const t = banco.transaction(USUARIOS, "readwrite");
+        t.objectStore(USUARIOS).put(usuario);
+        await concluida(t);
+      },
+      async remover(id) {
+        const t = banco.transaction([USUARIOS, AJUSTES, FICHAS], "readwrite");
+        t.objectStore(USUARIOS).delete(id);
+        t.objectStore(FICHAS).delete(id);
+        const ajustes = t.objectStore(AJUSTES);
+        const sessao = ajustes.get(SESSAO);
+        sessao.onsuccess = () => {
+          if (sessao.result === id) ajustes.delete(SESSAO);
+        };
+        await concluida(t);
+      },
+      async ficha(id) {
+        return lerFicha(await pedido(banco.transaction(FICHAS).objectStore(FICHAS).get(id)));
+      },
+      async salvarFicha(ficha) {
+        const t = banco.transaction(FICHAS, "readwrite");
+        t.objectStore(FICHAS).put(ficha);
+        await concluida(t);
+      },
+      async sessao() {
+        const id = await pedido(banco.transaction(AJUSTES).objectStore(AJUSTES).get(SESSAO));
+        return typeof id === "string" ? id : null;
+      },
+      async definirSessao(id) {
+        const t = banco.transaction(AJUSTES, "readwrite");
+        if (id === null) t.objectStore(AJUSTES).delete(SESSAO);
+        else t.objectStore(AJUSTES).put(id, SESSAO);
+        await concluida(t);
+      }
+    };
+  }
+  function armazemEmMemoria() {
+    const usuarios = /* @__PURE__ */ new Map();
+    const fichas = /* @__PURE__ */ new Map();
+    let sessao = null;
+    const ler = (texto) => texto ? lerUsuario(JSON.parse(texto)) : null;
+    return {
+      duravel: false,
+      porEmail(email) {
+        return procurar(this, email);
+      },
+      async listar() {
+        return Array.from(usuarios.values(), ler).filter((u) => u !== null).sort(porIdade);
+      },
+      async abrir(id) {
+        return ler(usuarios.get(id));
+      },
+      async salvar(usuario) {
+        usuarios.set(usuario.id, JSON.stringify(usuario));
+      },
+      async remover(id) {
+        usuarios.delete(id);
+        fichas.delete(id);
+        if (sessao === id) sessao = null;
+      },
+      async ficha(id) {
+        const texto = fichas.get(id);
+        return texto ? lerFicha(JSON.parse(texto)) : null;
+      },
+      async salvarFicha(ficha) {
+        fichas.set(ficha.id, JSON.stringify(ficha));
+      },
+      async sessao() {
+        return sessao;
+      },
+      async definirSessao(id) {
+        sessao = id;
+      }
+    };
+  }
+  async function abrirArmazem() {
+    try {
+      return armazemDoBanco(await abrirBanco());
+    } catch {
+      return armazemEmMemoria();
+    }
+  }
+  function pedirPermanencia() {
+    try {
+      void navigator.storage?.persist?.().catch(() => false);
+    } catch {
+    }
+  }
+
+  // src/util.ts
+  function um(seletor, raiz = document) {
+    const el = raiz.querySelector(seletor);
+    if (!el) throw new Error("Elemento ausente: " + seletor);
+    return el;
+  }
+  function focar(el) {
+    try {
+      el.focus({ preventScroll: true });
+    } catch {
+      el.focus();
+    }
+  }
+  var ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, (c) => ESCAPES[c] ?? c);
+  }
+  function maiuscula(s) {
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  var SETA = '<svg class="seta" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>';
+  function saudacao(d) {
+    const h = d.getHours();
+    return h >= 5 && h < 12 ? "Bom dia" : h >= 12 && h < 18 ? "Boa tarde" : "Boa noite";
+  }
+  function doseHTML(d) {
+    const i = d.indexOf(" ");
+    return i < 0 ? esc(d) : esc(d.slice(0, i)) + "<i>" + esc(d.slice(i + 1)) + "</i>";
+  }
+  var DOW = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  var DOW_L = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+  var MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  var MES_L = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  var ORDEM = [1, 2, 3, 4, 5, 6, 0];
+  var DIA_MS = 864e5;
+  function diaDaSemana(d) {
+    return d.getDay();
+  }
+  function meiaNoite(d) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+  function dia(iso) {
+    const [ano, mes, diaDoMes] = iso.split("-").map(Number);
+    return new Date(ano ?? 0, (mes ?? 1) - 1, diaDoMes ?? 1);
+  }
+  function dif(a, b) {
+    return Math.round((meiaNoite(a).getTime() - meiaNoite(b).getTime()) / DIA_MS);
+  }
+  function mais(d, n) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  }
+  function mesCurto(d) {
+    return MES[d.getMonth()] ?? "";
+  }
+  function curta(d) {
+    return d.getDate() + " " + mesCurto(d);
+  }
+  function longa(d) {
+    return d.getDate() + " de " + (MES_L[d.getMonth()] ?? "");
+  }
+  function aoEnviar(nome, tratar) {
+    const formDe = (alvo) => alvo instanceof Element ? alvo.closest('form[data-form="' + nome + '"]') : null;
+    document.addEventListener("submit", (e) => {
+      if (formDe(e.target)) e.preventDefault();
+    });
+    document.addEventListener("click", (e) => {
+      const botao = e.target instanceof Element ? e.target.closest("button[data-enviar]") : null;
+      const form = formDe(botao);
+      if (form) tratar(form);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.isComposing || !(e.target instanceof HTMLInputElement)) return;
+      const form = formDe(e.target);
+      if (!form) return;
+      e.preventDefault();
+      tratar(form);
+    });
+  }
+
+  // src/atualizacao.ts
+  function registrarAtualizacoes() {
+    try {
+      if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
+      const sw = navigator.serviceWorker;
+      const aviso = um(".aviso");
+      sw.addEventListener("message", (e) => {
+        const dados = e.data;
+        if (typeof dados === "object" && dados !== null && "tipo" in dados && dados.tipo === "versao-nova") aviso.hidden = false;
+      });
+      um("button", aviso).addEventListener("click", () => location.reload());
+      const perguntar = () => {
+        sw.controller?.postMessage({ tipo: "ha-novidade" });
+      };
+      window.addEventListener("load", () => {
+        sw.register("./sw.js").catch(() => {
+        });
+        perguntar();
+        window.setTimeout(perguntar, 4e3);
+      });
+    } catch {
+    }
+  }
+
+  // src/folha.ts
+  var folha = um(".folha");
+  var fundo = um(".fundo");
+  var conteudo = um(".conteudo", folha);
+  var ultimoFoco = null;
+  var relogioFechar;
+  function semMovimento() {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+  function folhaAberta() {
+    return !folha.hidden;
+  }
+  function abrirFolha(html, cheia = false) {
+    window.clearTimeout(relogioFechar);
+    folha.classList.toggle("cheia", cheia);
+    conteudo.innerHTML = html;
+    ultimoFoco = document.activeElement;
+    folha.hidden = false;
+    fundo.hidden = false;
+    folha.style.transform = "";
+    folha.style.transition = "";
+    folha.scrollTop = 0;
+    document.documentElement.classList.add("travado");
+    void folha.offsetHeight;
+    folha.classList.add("on");
+    fundo.classList.add("on");
+    focar(folha);
+  }
+  function trocarFolha(html, cheia = false) {
+    if (folha.hidden) {
+      abrirFolha(html, cheia);
+      return;
+    }
+    folha.classList.toggle("cheia", cheia);
+    conteudo.innerHTML = html;
+    folha.scrollTop = 0;
+    focar(folha);
+  }
+  function fecharFolha() {
+    if (folha.hidden) return;
+    folha.style.transition = "";
+    folha.style.transform = "";
+    folha.classList.remove("on");
+    fundo.classList.remove("on");
+    document.documentElement.classList.remove("travado");
+    const some = () => {
+      folha.hidden = true;
+      fundo.hidden = true;
+    };
+    window.clearTimeout(relogioFechar);
+    if (semMovimento()) some();
+    else relogioFechar = window.setTimeout(some, 440);
+    if (ultimoFoco instanceof HTMLElement && document.contains(ultimoFoco)) focar(ultimoFoco);
+  }
+  var y0 = null;
+  var dy = 0;
+  var arrastando = false;
+  folha.addEventListener("touchstart", (e) => {
+    const toque = e.touches[0];
+    y0 = toque && folha.scrollTop <= 0 ? toque.clientY : null;
+    dy = 0;
+    arrastando = false;
+  }, { passive: true });
+  folha.addEventListener("touchmove", (e) => {
+    const toque = e.touches[0];
+    if (y0 === null || !toque) return;
+    dy = toque.clientY - y0;
+    if (!arrastando) {
+      if (dy > 6 && folha.scrollTop <= 0) {
+        arrastando = true;
+        folha.style.transition = "none";
+      } else {
+        if (dy < -6) y0 = null;
+        return;
+      }
+    }
+    e.preventDefault();
+    folha.style.transform = "translateY(" + Math.max(0, dy) + "px)";
+  }, { passive: false });
+  folha.addEventListener("touchend", () => {
+    if (arrastando) {
+      folha.style.transition = "";
+      if (dy > 110) fecharFolha();
+      else folha.style.transform = "";
+    }
+    arrastando = false;
+    y0 = null;
+  });
+  fundo.addEventListener("click", fecharFolha);
+  um(".fechar", folha).addEventListener("click", fecharFolha);
+  function focaveis() {
+    return Array.from(folha.querySelectorAll('button, a[href], input:not([tabindex="-1"]), select, textarea, summary')).filter((el) => !el.hasAttribute("disabled") && el.getClientRects().length > 0);
+  }
+  document.addEventListener("keydown", (e) => {
+    if (folha.hidden) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      fecharFolha();
+    } else if (e.key === "Tab") {
+      const lista2 = focaveis();
+      const primeiro = lista2[0];
+      const ultimo = lista2[lista2.length - 1];
+      if (!primeiro || !ultimo) {
+        e.preventDefault();
+        return;
+      }
+      const atual = document.activeElement;
+      const fora = !(atual instanceof HTMLElement) || !lista2.includes(atual);
+      if (e.shiftKey && (fora || atual === primeiro)) {
+        e.preventDefault();
+        focar(ultimo);
+      } else if (!e.shiftKey && (fora || atual === ultimo)) {
+        e.preventDefault();
+        focar(primeiro);
+      }
+    }
+  });
+
+  // src/perguntas.ts
+  var SEMANA = 7;
+  var PERGUNTAS = [
+    {
+      id: "objetivo",
+      rotulo: "Objetivo",
+      tipo: "texto",
+      texto: "Qual é o seu principal objetivo com os treinos?",
+      porque: "É por ele que o resto do perfil é lido.",
+      exemplo: "Voltar a jogar tênis sem dor no joelho"
+    },
+    {
+      id: "nascimento",
+      rotulo: "Ano de nascimento",
+      tipo: "numero",
+      unidade: "",
+      min: 1900,
+      max: 2100,
+      casas: 0,
+      ano: true,
+      texto: "Em que ano você nasceu?",
+      porque: "A idade muda o que é esperado de exames, sono e recuperação."
+    },
+    {
+      id: "sexo",
+      rotulo: "Sexo",
+      tipo: "escolha",
+      texto: "Qual é o seu sexo biológico?",
+      porque: "As faixas de referência de vários exames mudam com o sexo.",
+      opcoes: [{ valor: "f", rotulo: "Feminino" }, { valor: "m", rotulo: "Masculino" }, { valor: "nd", rotulo: "Prefiro não dizer" }]
+    },
+    {
+      id: "altura",
+      rotulo: "Altura",
+      tipo: "numero",
+      unidade: "cm",
+      min: 100,
+      max: 230,
+      casas: 0,
+      metros: true,
+      texto: "Qual é a sua altura?",
+      porque: "Junto com o peso, dá uma medida simples do corpo."
+    },
+    {
+      id: "peso",
+      rotulo: "Peso",
+      tipo: "numero",
+      unidade: "kg",
+      min: 30,
+      max: 300,
+      casas: 1,
+      validade: 30,
+      texto: "Quanto você pesa hoje?",
+      porque: "O app pergunta de novo a cada mês para acompanhar a mudança."
+    },
+    {
+      id: "checkup",
+      rotulo: "Último checkup",
+      tipo: "escolha",
+      validade: 180,
+      texto: "Quando foi o seu último checkup?",
+      porque: "Exames recentes dizem mais sobre você do que qualquer pergunta.",
+      opcoes: [
+        { valor: "ate-1", rotulo: "Há menos de 1 ano" },
+        { valor: "1-a-2", rotulo: "Entre 1 e 2 anos atrás" },
+        { valor: "mais-de-2", rotulo: "Há mais de 2 anos" },
+        { valor: "nunca", rotulo: "Nunca fiz" }
+      ]
+    },
+    {
+      id: "condicoes",
+      rotulo: "Condições de saúde",
+      tipo: "texto",
+      nenhum: "Nenhuma",
+      texto: "Você tem alguma condição de saúde diagnosticada?",
+      porque: "Para o resumo não deixar de fora o que um médico já apontou.",
+      exemplo: "Pressão alta"
+    },
+    {
+      id: "remedios",
+      rotulo: "Remédios",
+      tipo: "texto",
+      nenhum: "Nenhum",
+      validade: 180,
+      texto: "Você toma algum remédio de uso contínuo?",
+      porque: "Alguns remédios mudam a resposta do corpo ao treino.",
+      exemplo: "Losartana"
+    },
+    {
+      id: "dor",
+      rotulo: "Dor ou lesão",
+      tipo: "texto",
+      nenhum: "Nenhuma",
+      validade: 14,
+      texto: "Alguma dor ou lesão atrapalha o seu treino hoje?",
+      porque: "O app pergunta de novo a cada duas semanas.",
+      exemplo: "Joelho direito ao agachar"
+    },
+    {
+      id: "sono",
+      rotulo: "Sono",
+      tipo: "numero",
+      unidade: "h",
+      min: 0,
+      max: 14,
+      casas: 1,
+      validade: 30,
+      texto: "Quantas horas você dorme por noite, em média?",
+      porque: "É no sono que o corpo se recupera do treino."
+    },
+    {
+      id: "estresse",
+      rotulo: "Estresse na semana",
+      tipo: "escolha",
+      validade: SEMANA,
+      texto: "Como está o seu estresse nesta semana?",
+      porque: "O app pergunta toda semana.",
+      opcoes: [{ valor: "baixo", rotulo: "Baixo" }, { valor: "medio", rotulo: "Médio" }, { valor: "alto", rotulo: "Alto" }]
+    },
+    {
+      id: "disposicao",
+      rotulo: "Disposição na semana",
+      tipo: "escolha",
+      validade: SEMANA,
+      texto: "Como está a sua disposição nesta semana?",
+      porque: "O app pergunta toda semana.",
+      opcoes: [{ valor: "boa", rotulo: "Boa" }, { valor: "media", rotulo: "Média" }, { valor: "baixa", rotulo: "Baixa" }]
+    },
+    {
+      id: "alimentacao",
+      rotulo: "Alimentação na semana",
+      tipo: "escolha",
+      validade: SEMANA,
+      texto: "Como foi a sua alimentação nesta semana?",
+      porque: "O app pergunta toda semana.",
+      opcoes: [{ valor: "boa", rotulo: "Boa" }, { valor: "regular", rotulo: "Regular" }, { valor: "ruim", rotulo: "Ruim" }]
+    },
+    {
+      id: "alcool",
+      rotulo: "Álcool",
+      tipo: "escolha",
+      validade: 90,
+      texto: "Com que frequência você bebe álcool?",
+      porque: "O álcool pesa no sono e na recuperação.",
+      opcoes: [
+        { valor: "nao", rotulo: "Não bebo" },
+        { valor: "as-vezes", rotulo: "Às vezes" },
+        { valor: "toda-semana", rotulo: "Toda semana" },
+        { valor: "quase-todo-dia", rotulo: "Quase todo dia" }
+      ]
+    },
+    {
+      id: "fumo",
+      rotulo: "Cigarro",
+      tipo: "escolha",
+      validade: 180,
+      texto: "Você fuma?",
+      porque: "Fumar muda o fôlego e o risco do coração.",
+      opcoes: [{ valor: "nao", rotulo: "Não" }, { valor: "sim", rotulo: "Sim" }, { valor: "parei", rotulo: "Parei" }]
+    }
+  ];
+  function perguntaPorId(id) {
+    return PERGUNTAS.find((p) => p.id === id) ?? null;
+  }
+  function vale(pergunta, fato2, agora) {
+    return pergunta.validade === void 0 || dif(agora, dia(fato2.em)) < pergunta.validade;
+  }
+  function respostaDe(ficha, pergunta, agora) {
+    const fato2 = fatoAtual(ficha, pergunta.id);
+    return fato2 && vale(pergunta, fato2, agora) ? fato2 : null;
+  }
+  function pendentes(ficha, agora) {
+    const hora = agora.toISOString();
+    return PERGUNTAS.filter((p) => !respostaDe(ficha, p, agora) && !((ficha.adiadas[p.id] ?? "") > hora));
+  }
+  function proxima(ficha, agora) {
+    return pendentes(ficha, agora)[0] ?? null;
+  }
+  function progresso(ficha, agora) {
+    return { feitas: PERGUNTAS.filter((p) => respostaDe(ficha, p, agora)).length, total: PERGUNTAS.length };
+  }
+  function mostrar(pergunta, valor) {
+    if (pergunta.tipo === "escolha") return pergunta.opcoes.find((o) => o.valor === valor)?.rotulo ?? String(valor);
+    if (pergunta.tipo === "texto" || typeof valor !== "number") return String(valor);
+    if (pergunta.ano) return String(valor);
+    if (pergunta.metros) return (valor / 100).toFixed(2).replace(".", ",") + " m";
+    const numero = (Number.isInteger(valor) ? String(valor) : valor.toFixed(pergunta.casas)).replace(".", ",");
+    return pergunta.unidade ? numero + " " + pergunta.unidade : numero;
+  }
+  function lerResposta(pergunta, bruto, agora) {
+    const texto = bruto.normalize("NFC").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+    if (pergunta.tipo === "escolha") {
+      return pergunta.opcoes.some((o) => o.valor === texto) ? { valor: texto } : { problema: "Escolha uma das opções." };
+    }
+    if (pergunta.tipo === "texto") {
+      if (!texto) return { problema: "Escreva uma resposta." };
+      if (Array.from(texto).length > TAMANHO_MAXIMO_DA_RESPOSTA) return { problema: "Use até " + TAMANHO_MAXIMO_DA_RESPOSTA + " caracteres." };
+      return { valor: texto };
+    }
+    const max = pergunta.ano ? Math.min(pergunta.max, agora.getFullYear()) : pergunta.max;
+    const foraDaFaixa = { problema: "Escreva um número entre " + pergunta.min + " e " + max + "." };
+    if (!/^\d{1,4}([.,]\d{1,2})?$/.test(texto)) return texto ? foraDaFaixa : { problema: "Escreva um número." };
+    let numero = Number(texto.replace(",", "."));
+    if (pergunta.metros && numero > 0 && numero < 3) numero *= 100;
+    const escala = 10 ** pergunta.casas;
+    numero = Math.round(numero * escala) / escala;
+    return numero >= pergunta.min && numero <= max ? { valor: numero } : foraDaFaixa;
+  }
+
+  // src/convite.ts
+  var OCIO_MS = 3 * 60 * 1e3;
+  var SILENCIO_MS = 60 * 60 * 1e3;
+  var ADIADA_MS = 24 * 60 * 60 * 1e3;
+  var CONFERIR_A_CADA_MS = 15 * 1e3;
+  function criarConvite(deps) {
+    const cartao = um(".convite");
+    const cartaoTexto = um(".cv-texto", cartao);
+    const cartaoConta = um(".cv-conta", cartao);
+    let ultimaVezQueMexeu = Date.now();
+    let convidada = null;
+    let caminho = "fila";
+    function conta2(ficha, agora) {
+      const { feitas, total } = progresso(ficha, agora);
+      return feitas + " de " + total + " respondidas";
+    }
+    function rodape(ficha, agora) {
+      return '<p class="miudo">' + conta2(ficha, agora) + "." + (deps.duravel ? " As respostas ficam só neste aparelho." : "") + "</p>";
+    }
+    function folhaDaPergunta(pergunta, ficha, agora, guardou = false) {
+      const atual = fatoAtual(ficha, pergunta.id);
+      const valida = respostaDe(ficha, pergunta, agora);
+      let corpo;
+      if (pergunta.tipo === "escolha") {
+        corpo = '<ul class="acoes opcoes">' + pergunta.opcoes.map((o) => '<li><button type="button" data-opcao="' + esc(o.valor) + '"' + (valida?.valor === o.valor ? ' aria-pressed="true"' : "") + "><span>" + esc(o.rotulo) + "</span></button></li>").join("") + '</ul><p class="erro" id="resposta-erro" role="alert" hidden></p>';
+      } else {
+        const numero = pergunta.tipo === "numero";
+        const unidade = numero && pergunta.unidade ? " (" + (pergunta.metros ? "m" : pergunta.unidade) + ")" : "";
+        const valor = !atual ? "" : numero ? mostrar(pergunta, atual.valor).replace(/ [a-z]+$/, "") : String(atual.valor);
+        corpo = '<div class="campo"><label for="resposta">' + esc(pergunta.rotulo + unidade) + '</label><input id="resposta" name="resposta" type="text" value="' + esc(valor) + '"' + (numero ? ' inputmode="decimal" maxlength="7" autocomplete="off"' : ' maxlength="' + TAMANHO_MAXIMO_DA_RESPOSTA + '" autocomplete="off" autocapitalize="sentences"' + (pergunta.exemplo ? ' placeholder="' + esc(pergunta.exemplo) + '"' : "")) + ' enterkeyhint="done" aria-describedby="resposta-erro"></div><p class="erro" id="resposta-erro" role="alert" hidden></p><button class="botao" type="button" data-enviar="1">Guardar</button>' + (pergunta.tipo === "texto" && pergunta.nenhum ? '<button class="botao suave" type="button" data-rapida="' + esc(pergunta.nenhum) + '">' + esc(pergunta.nenhum) + "</button>" : "");
+      }
+      return (guardou ? '<p class="guardou" role="status">Guardado. Mais uma?</p>' : "") + '<h2 id="folha-titulo">' + esc(pergunta.texto) + '</h2><p class="onde">' + esc(pergunta.porque) + '</p><form class="formulario" data-form="resposta" data-pergunta="' + esc(pergunta.id) + '" novalidate>' + corpo + '</form><div class="fila-botoes">' + (caminho === "lista" ? '<button class="botao-texto" type="button" data-pergunta-acao="lista">Voltar</button>' + (atual ? '<button class="botao-texto perigo" type="button" data-pergunta-acao="apagar" data-pergunta="' + esc(pergunta.id) + '">Apagar resposta</button>' : "") : '<button class="botao-texto" type="button" data-pergunta-acao="depois" data-pergunta="' + esc(pergunta.id) + '">Agora não</button>') + "</div>" + rodape(ficha, agora);
+    }
+    function folhaEmDia(ficha, agora) {
+      return '<h2 id="folha-titulo">Perfil em dia</h2><p class="corrido">Não há pergunta esperando resposta. Algumas voltam com o tempo, como o peso e a semana.</p><button class="botao suave" type="button" data-pergunta-acao="lista">Ver respostas</button>' + rodape(ficha, agora);
+    }
+    function folhaDaLista(ficha, agora) {
+      const linhas = PERGUNTAS.flatMap((p) => {
+        const fato2 = fatoAtual(ficha, p.id);
+        if (!fato2) return [];
+        const vencida = !respostaDe(ficha, p, agora);
+        return ['<li><button class="resposta" type="button" data-resposta="' + esc(p.id) + '"><span class="r-texto"><span class="r-rotulo">' + esc(p.rotulo) + '</span><span class="r-valor">' + esc(mostrar(p, fato2.valor)) + '</span><span class="r-data">' + esc((vencida ? "Vencida, de " : "De ") + curta(dia(fato2.em))) + "</span></span>" + SETA + "</button></li>"];
+      });
+      return '<h2 id="folha-titulo">Suas respostas</h2>' + (linhas.length ? '<p class="onde">Toque numa resposta para mudar ou apagar.</p><ul class="acoes respostas">' + linhas.join("") + "</ul>" : '<p class="corrido">Você ainda não respondeu nenhuma pergunta.</p>') + '<div class="fila-botoes"><button class="botao-texto" type="button" data-perfil-acao="cancelar">Voltar ao perfil</button></div>' + rodape(ficha, agora);
+    }
+    function esconderCartao() {
+      cartao.hidden = true;
+      convidada = null;
+    }
+    function abrirPergunta(pergunta, por, guardou = false) {
+      const ficha = deps.ficha();
+      if (!ficha) return;
+      caminho = por;
+      esconderCartao();
+      trocarFolha(folhaDaPergunta(pergunta, ficha, /* @__PURE__ */ new Date(), guardou), true);
+      const campo = document.querySelector(".folha #resposta");
+      if (campo && !guardou) focar(campo);
+    }
+    function abrirProxima(guardou = false) {
+      const ficha = deps.ficha();
+      if (!ficha) return;
+      const agora = /* @__PURE__ */ new Date();
+      const pergunta = proxima(ficha, agora);
+      if (pergunta) abrirPergunta(pergunta, "fila", guardou);
+      else {
+        esconderCartao();
+        trocarFolha(folhaEmDia(ficha, agora), true);
+      }
+    }
+    function abrirLista() {
+      const ficha = deps.ficha();
+      if (!ficha) return;
+      esconderCartao();
+      trocarFolha(folhaDaLista(ficha, /* @__PURE__ */ new Date()), true);
+    }
+    function acusar(problema) {
+      const erro = document.querySelector(".folha #resposta-erro");
+      const campo = document.querySelector(".folha #resposta");
+      if (erro) {
+        erro.textContent = problema;
+        erro.hidden = false;
+      }
+      if (campo) {
+        campo.setAttribute("aria-invalid", "true");
+        focar(campo);
+      }
+    }
+    async function responder(id, bruto) {
+      const ficha = deps.ficha();
+      const pergunta = perguntaPorId(id);
+      if (!ficha || !pergunta) return;
+      const agora = /* @__PURE__ */ new Date();
+      const lido = lerResposta(pergunta, bruto, agora);
+      if ("problema" in lido) {
+        acusar(lido.problema);
+        return;
+      }
+      if (!await deps.guardar(comFato(ficha, pergunta.id, lido.valor, agora))) {
+        acusar("Não deu para guardar a resposta neste aparelho. Tente de novo.");
+        return;
+      }
+      if (caminho === "lista") abrirLista();
+      else abrirProxima(true);
+    }
+    async function deixarParaDepois(id) {
+      const ficha = deps.ficha();
+      esconderCartao();
+      if (!ficha) return;
+      const agora = /* @__PURE__ */ new Date();
+      await deps.guardar(adiada(ficha, id, new Date(agora.getTime() + ADIADA_MS), new Date(agora.getTime() + SILENCIO_MS), agora));
+    }
+    async function apagar(id) {
+      const ficha = deps.ficha();
+      if (!ficha) return;
+      if (await deps.guardar(semChave(ficha, id, /* @__PURE__ */ new Date()))) abrirLista();
+      else acusar("Não deu para apagar a resposta neste aparelho. Tente de novo.");
+    }
+    aoEnviar("resposta", (form) => {
+      const campo = form.querySelector('input[name="resposta"]');
+      if (campo) void responder(form.dataset.pergunta ?? "", campo.value);
+    });
+    document.addEventListener("click", (e) => {
+      const b = e.target instanceof Element ? e.target.closest("button") : null;
+      if (!b || !deps.ficha()) return;
+      const dados = b.dataset;
+      const form = b.closest('form[data-form="resposta"]');
+      if (dados.opcao !== void 0 && form) {
+        void responder(form.dataset.pergunta ?? "", dados.opcao);
+      } else if (dados.rapida !== void 0 && form) {
+        void responder(form.dataset.pergunta ?? "", dados.rapida);
+      } else if (dados.resposta) {
+        const pergunta = perguntaPorId(dados.resposta);
+        if (pergunta) abrirPergunta(pergunta, "lista");
+      } else if (dados.perguntaAcao === "lista") {
+        abrirLista();
+      } else if (dados.perguntaAcao === "apagar") {
+        void apagar(dados.pergunta ?? "");
+      } else if (dados.perguntaAcao === "depois") {
+        fecharFolha();
+        void deixarParaDepois(dados.pergunta ?? "");
+      } else if (dados.convite === "responder") {
+        const pergunta = convidada ? perguntaPorId(convidada) : null;
+        if (pergunta) abrirPergunta(pergunta, "fila");
+        else esconderCartao();
+      } else if (dados.convite === "depois") {
+        if (convidada) void deixarParaDepois(convidada);
+      }
+    });
+    const mexeu = () => {
+      ultimaVezQueMexeu = Date.now();
+    };
+    for (const tipo of ["pointerdown", "keydown", "touchstart", "scroll"]) {
+      document.addEventListener(tipo, mexeu, { capture: true, passive: true });
+    }
+    function conferir() {
+      const ficha = deps.ficha();
+      if (!ficha) {
+        if (!cartao.hidden) esconderCartao();
+        return;
+      }
+      if (document.hidden || folhaAberta() || !cartao.hidden) return;
+      const agora = /* @__PURE__ */ new Date();
+      if (agora.getTime() - ultimaVezQueMexeu < OCIO_MS) return;
+      if (ficha.silencioAte && ficha.silencioAte > agora.toISOString()) return;
+      const pergunta = proxima(ficha, agora);
+      if (!pergunta) return;
+      convidada = pergunta.id;
+      cartaoTexto.textContent = pergunta.texto;
+      cartaoConta.textContent = "Para o seu perfil. " + conta2(ficha, agora) + ".";
+      cartao.hidden = false;
+    }
+    window.setInterval(conferir, CONFERIR_A_CADA_MS);
+    document.addEventListener("visibilitychange", conferir);
+    return {
+      perguntar() {
+        abrirProxima();
+      },
+      verRespostas: abrirLista,
+      esconder() {
+        esconderCartao();
+        mexeu();
+      }
+    };
+  }
+
+  // src/google.ts
+  var BIBLIOTECA = "https://accounts.google.com/gsi/client";
+  var EMISSORES = ["accounts.google.com", "https://accounts.google.com"];
+  function clientIdDaPagina() {
+    const valor = document.querySelector('meta[name="google-client-id"]')?.content.trim() ?? "";
+    return /^[\w.-]+\.apps\.googleusercontent\.com$/.test(valor) ? valor : "";
+  }
+  function base64url(parte) {
+    const base = parte.replace(/-/g, "+").replace(/_/g, "/");
+    const binario = atob(base + "=".repeat((4 - base.length % 4) % 4));
+    return new TextDecoder().decode(Uint8Array.from(binario, (c) => c.charCodeAt(0)));
+  }
+  function lerCredencial(credencial, clientId, agora) {
+    const recusa = new ErroDeFormato("O Google não confirmou quem é você. Tente de novo.");
+    let dados;
+    try {
+      const partes = credencial.split(".");
+      if (partes.length !== 3) throw recusa;
+      const lido = JSON.parse(base64url(partes[1] ?? ""));
+      if (typeof lido !== "object" || lido === null) throw recusa;
+      dados = lido;
+    } catch {
+      throw recusa;
+    }
+    const email = typeof dados.email === "string" ? limparEmail(dados.email) : "";
+    const valido = dados.aud === clientId && typeof dados.iss === "string" && EMISSORES.includes(dados.iss) && typeof dados.exp === "number" && dados.exp * 1e3 > agora.getTime() && typeof dados.sub === "string" && /^[0-9A-Za-z_-]{1,255}$/.test(dados.sub) && dados.email_verified === true && !problemaNoEmail(email);
+    if (!valido) throw recusa;
+    const nome = [dados.given_name, dados.name].map((n) => typeof n === "string" ? limparNome(n) : "").find(Boolean) ?? email.split("@")[0] ?? email;
+    return { sub: dados.sub, email, nome: Array.from(nome).slice(0, 40).join("") };
+  }
+  var carregando = null;
+  function carregar() {
+    carregando ?? (carregando = new Promise((ok) => {
+      const pronta = () => window.google?.accounts?.id ?? null;
+      if (pronta()) {
+        ok(pronta());
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = BIBLIOTECA;
+      script.async = true;
+      const relogio = window.setTimeout(() => ok(null), 1e4);
+      script.onload = () => {
+        window.clearTimeout(relogio);
+        ok(pronta());
+      };
+      script.onerror = () => {
+        window.clearTimeout(relogio);
+        carregando = null;
+        ok(null);
+      };
+      document.head.append(script);
+    }));
+    return carregando;
+  }
+  function criarGoogle(clientId, aoEntrar) {
+    let iniciado = false;
+    return {
+      async desenharBotao(alvo, largura) {
+        if (!clientId) return false;
+        const gsi = await carregar();
+        if (!gsi || !alvo.isConnected) return false;
+        if (!iniciado) {
+          gsi.initialize({
+            client_id: clientId,
+            callback: (resposta) => {
+              if (resposta.credential) aoEntrar(resposta.credential);
+            },
+            auto_select: false,
+            cancel_on_tap_outside: true,
+            ux_mode: "popup"
+          });
+          iniciado = true;
+        }
+        const escuro = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        gsi.renderButton(alvo, {
+          type: "standard",
+          theme: escuro ? "filled_black" : "outline",
+          size: "large",
+          shape: "pill",
+          text: "continue_with",
+          locale: "pt-BR",
+          /* O Google aceita de 200 a 400 px. */
+          width: Math.min(400, Math.max(200, Math.round(largura)))
+        });
+        return true;
+      },
+      esquecer() {
+        window.google?.accounts?.id?.disableAutoSelect();
+      }
+    };
+  }
+
+  // src/plano.ts
+  var PLANO = {
+    id: "tiago",
+    nome: "Treinos do Tiago",
+    /* 0 = domingo … 6 = sábado. Dia sem entrada é descanso. */
+    semana: { 1: "A", 3: "B", 4: "FUT", 5: "C" },
+    treinos: {
+      A: {
+        letra: "A",
+        titulo: "Joelho unilateral e quadril",
+        contexto: "Perna descansada do fim de semana. É o dia mais pesado.",
+        blocos: [
+          { nome: "Aquecimento", slots: [
+            {
+              de: 0,
+              ate: 3,
+              nome: "Bicicleta leve",
+              dose: ["3 min"],
+              como: "Sem resistência. É para aquecer, não para cansar.",
+              porque: "É o dia de maior carga no tendão. Não entre frio."
+            },
+            {
+              de: 3,
+              ate: 7,
+              nome: "Abdominal + ponte leve",
+              dose: ["2 séries", "2×12"],
+              rotulos: ["Abdominal", "Ponte no chão, leve"],
+              como: "Abdominal leve e curto. Na ponte, só o peso do corpo: empurre o chão com os calcanhares, aperte o glúteo 1 s no alto e desça com controle. Pare longe da falha.",
+              porque: "A ponte leve acorda o glúteo e ajuda o joelho a ficar alinhado no unilateral. Tronco ou glúteo cansado atrapalharia, por isso é curto."
+            },
+            {
+              de: 7,
+              ate: 9,
+              nome: "Mobilidade dinâmica",
+              dose: ["10 por lado"],
+              como: "Balanço de perna para a frente e para trás, balanço lateral e flexão ativa de joelho: calcanhar em direção ao glúteo, sem usar a mão.",
+              porque: "Mobilidade ativa aquece sem tracionar o tendão. O balanço lateral abre o quadril para o passe de chapa."
+            }
+          ] },
+          { nome: "Joelho", nucleo: true, slots: [
+            {
+              de: 9,
+              ate: 12,
+              nome: "Spanish squat isométrico",
+              dose: ["2×45s"],
+              como: "Faixa grossa atrás dos joelhos, presa num poste. Sente para trás contra a faixa, tronco vertical, joelho a 60–70°. Sem faixa, faça parede-sentado.",
+              porque: "Aquece o tendão e prepara para a carga que vem a seguir."
+            },
+            {
+              de: 12,
+              ate: 26,
+              nome: "Agachamento ou leg press unilateral",
+              dose: ["4×8"],
+              nota: "tempo lento",
+              como: "3 s para descer, 1 s de pausa, 3 s para subir. As duas últimas repetições têm que ser difíceis.",
+              porque: "O trabalho unilateral expõe o déficit da perna esquerda que o bilateral esconde."
+            },
+            {
+              de: 26,
+              ate: 34,
+              nome: "Afundo lateral lento",
+              dose: ["3×8"],
+              nota: "por lado",
+              como: "Passo largo para o lado, quadril para trás, desça em 3 s. A profundidade cresce aos poucos.",
+              porque: "A defesa na areia é afundo em todas as direções. De quebra, carrega os adutores."
+            }
+          ] },
+          { nome: "Quadril", slots: [
+            {
+              de: 34,
+              ate: 39,
+              nome: "Terra romeno unilateral",
+              dose: ["3×8"],
+              como: "Coluna neutra, quadril para trás, joelho de apoio levemente flexionado.",
+              porque: "Equilibra a frente da coxa com a de trás e treina o apoio numa perna só."
+            },
+            {
+              de: 39,
+              ate: 42,
+              nome: "Cadeira abdutora",
+              dose: ["2×15"],
+              como: "Tronco firme. Abra com controle, segure 1 s aberto e volte em 2 s. Descanse 45 a 60 s entre as séries.",
+              porque: "Quadril fraco joga carga no joelho."
+            },
+            {
+              de: 42,
+              ate: 45,
+              nome: "Cadeira adutora",
+              dose: ["2×12–15"],
+              como: "Feche em 2 s, aperte 1 s e abra devagar, em 3 s. Carga moderada, sem usar a abertura máxima do aparelho. A amplitude cresce ao longo das semanas.",
+              porque: "Fortalece os adutores, que o chute e o passe de chapa cobram. Entrou no lugar do Copenhagen e progride em quilos."
+            }
+          ] }
+        ]
+      },
+      B: {
+        letra: "B",
+        titulo: "Joelho em manutenção e puxar",
+        contexto: "Véspera de futevôlei. Dia leve para as pernas, de propósito.",
+        blocos: [
+          { nome: "Joelho", nucleo: true, slots: [
+            {
+              de: 0,
+              ate: 3,
+              nome: "Bicicleta leve",
+              dose: ["3 min"],
+              como: "Sem resistência.",
+              porque: "Sair da cadeira antes de puxar peso."
+            },
+            {
+              de: 3,
+              ate: 6,
+              nome: "Parede-sentado",
+              dose: ["2×45s"],
+              como: "Costas inteiras na parede, joelho a cerca de 60°, só o peso do corpo.",
+              porque: "Só manutenção, sem progressão. A carga do joelho vive nos treinos A e C."
+            }
+          ] },
+          { nome: "Puxar e ombro", slots: [
+            {
+              de: 6,
+              ate: 9,
+              nome: "Rotação externa + full-can",
+              dose: ["2×12"],
+              nota: "cada",
+              como: "Elástico leve, cotovelo junto ao corpo na rotação. No full-can, polegar para cima e braço 30° à frente.",
+              porque: "Preparação obrigatória: hoje tem movimento acima da cabeça."
+            },
+            {
+              de: 9,
+              ate: 21,
+              nome: "Remada curvada",
+              dose: ["3×10"],
+              como: "Coluna neutra e retração deliberada das escápulas no topo.",
+              porque: "O antídoto mais direto das horas sentado."
+            },
+            {
+              de: 21,
+              ate: 31,
+              nome: "Puxada alta",
+              dose: ["3×10"],
+              como: "Pegada neutra se o ombro reclamar da pronada."
+            },
+            {
+              de: 31,
+              ate: 39,
+              nome: "Desenvolvimento com halteres",
+              dose: ["3×10"],
+              como: "Só progride se estiver 100% indolor. Amplitude parcial, se necessário."
+            },
+            {
+              de: 39,
+              ate: 44,
+              nome: "Bíceps + face pull",
+              dose: ["3×12", "2×15"],
+              rotulos: ["Bíceps", "Face pull"],
+              como: "No face pull, cotovelos altos e pausa curta no fim do movimento.",
+              porque: "Face pull duas vezes na semana não é demais."
+            }
+          ] },
+          { nome: "Tronco", slots: [
+            {
+              de: 44,
+              ate: 47,
+              nome: "Pallof press + mobilidade torácica",
+              dose: ["3×10", "1 min"],
+              rotulos: ["Pallof press", "Mobilidade torácica"],
+              porque: "Anti-rotação é a base de qualquer giro de tronco, do chute ao forehand."
+            }
+          ] }
+        ]
+      },
+      C: {
+        letra: "C",
+        titulo: "Leg press lento e empurrar",
+        contexto: "Dia seguinte ao futevôlei. Leia o joelho antes de escolher a carga.",
+        blocos: [
+          { nome: "Joelho", nucleo: true, slots: [
+            {
+              de: 0,
+              ate: 3,
+              nome: "Bicicleta leve",
+              dose: ["3 min"],
+              como: "Sem resistência.",
+              porque: "Você chegou de horas sentado e o joelho está frio."
+            },
+            {
+              de: 3,
+              ate: 6,
+              nome: "Parede-sentado ou Spanish squat",
+              dose: ["2×45s"],
+              como: "Joelho a cerca de 60°. Difícil, mas tolerável.",
+              porque: "Aquece o tendão antes do leg press."
+            },
+            {
+              de: 6,
+              ate: 19,
+              nome: "Leg press tempo lento",
+              dose: ["4×8–10"],
+              regra: "Joelho acordou em 4–5 de 10 depois do futevôlei? Repita a carga da semana passada.",
+              como: "3 s para descer, 1 s de pausa, 3 s para subir. As duas últimas repetições têm que ser difíceis.",
+              porque: "É a carga lenta que mantém o tendão forte."
+            },
+            {
+              de: 19,
+              ate: 26,
+              nome: "Stiff / terra romeno",
+              dose: ["3×10"],
+              como: "Coluna neutra, quadril para trás, barra rente às pernas.",
+              porque: "O posterior de coxa equilibra a coxa e poupa o tendão do quadríceps."
+            }
+          ] },
+          { nome: "Empurrar", slots: [
+            {
+              de: 26,
+              ate: 29,
+              nome: "Rotação externa + face pull",
+              dose: ["2×12", "2×15"],
+              rotulos: ["Rotação externa", "Face pull, leve"],
+              porque: "Preparação de ombro colada no exercício que carrega o ombro."
+            },
+            {
+              de: 29,
+              ate: 39,
+              nome: "Supino com halteres",
+              dose: ["3×8–10"],
+              como: "Escápulas encaixadas, desça com controle.",
+              porque: "Halteres em vez de barra: o ombro escolhe a trajetória."
+            }
+          ] },
+          { nome: "Fechamento", slots: [
+            {
+              de: 39,
+              ate: 45,
+              nome: "Tríceps corda + panturrilha unilateral",
+              dose: ["3×12", "3×10–12"],
+              rotulos: ["Tríceps corda", "Panturrilha unilateral, lenta"],
+              regra: "Panturrilha moída da areia? Faça 2 séries em vez de 3.",
+              como: "Bi-set: alterne os dois, três voltas. Na panturrilha, joelho estendido, suba e desça devagar.",
+              porque: "Areia e pé descalço jogam carga na panturrilha e no tendão de Aquiles."
+            }
+          ] }
+        ]
+      }
+    },
+    futevolei: {
+      hora: "8:30",
+      titulo: "Futevôlei",
+      resumo: "Na areia, uma vez por semana, por enquanto.",
+      notas: [
+        "Na sexta de manhã, leia o joelho antes do treino C.",
+        "Fique em uma vez por semana por 4 a 6 semanas antes de pensar em aumentar.",
+        "A quarta é leve para as pernas justamente para você chegar inteiro aqui."
+      ]
+    },
+    /* Sessão curta em casa, fora da academia. "dias" usa a mesma convenção da
+       semana; nos dias em "opcional" ela aparece como extra. */
+    emCasa: {
+      nome: "Pular corda",
+      dias: [1, 6],
+      opcional: [6],
+      quando: "Em casa, na segunda e, se quiser, no sábado.",
+      regra: "Nunca na quarta, véspera do futevôlei, nem na sexta, o dia seguinte.",
+      como: "Dois pés juntos, salto baixo, na ponta dos pés, joelho quase estendido. A corda gira com o punho, não com o braço. Descanse 40 a 60 s entre as séries. Se errar a corda, o tempo continua contando. De tênis, em piso de madeira, borracha ou tapete firme.",
+      porque: "É a dose de salto em piso firme que prepara o tendão para o impacto. O futevôlei também tem salto, mas a areia amortece mais."
+    },
+    /* Escada da corda. "previsto" é só previsão: sobe quem passou limpo.
+       "dose" vale daquele degrau em diante, até outro degrau trazer uma nova. */
+    escada: [
+      { nome: "Dois pés juntos, 4 séries de 20 s", dose: "4×20s", previsto: "2026-12-07" },
+      { nome: "Dois pés juntos, 6 séries de 30 s", dose: "6×30s", previsto: "2026-12-14" },
+      { nome: "Alternando os pés, como uma corrida parada", previsto: "2026-12-21" },
+      { nome: "Trechos numa perna só: 10 saltos em cada, dentro da série", previsto: "2026-12-28" }
+    ],
+    semaforo: {
+      titulo: "Leitura do joelho, 24 h depois",
+      faixas: [
+        { cor: "verde", faixa: "0–3", nome: "Progredir", texto: "Dor tolerável e, na manhã seguinte, igual ou melhor. Aumente carga, amplitude ou volume." },
+        { cor: "amarelo", faixa: "4–5", nome: "Manter", texto: "Dor presente, mas sob controle, e de volta ao normal em 24 h. Repita a mesma carga." },
+        { cor: "vermelho", faixa: "6+", nome: "Recuar", texto: "Dor forte ou piora que passa de 24 h. Volte à carga da semana anterior." }
+      ]
+    },
+    /* Linha do tempo. Fase sem datas ("aberta: true") aparece como “a definir”. */
+    objetivos: [
+      {
+        id: "joelho",
+        nome: "Recuperação do joelho",
+        inicio: "2026-08-24",
+        fim: "2026-11-15",
+        resumo: "Carga lenta e progressiva até a dor sumir e a força voltar.",
+        marcos: [{ data: "2026-10-13", texto: "Sem dor desde meados de outubro." }]
+      },
+      {
+        id: "futevolei",
+        nome: "Iniciando no futevôlei",
+        inicio: "2026-11-19",
+        fim: "2027-01-31",
+        resumo: "Quintas às 8:30, uma vez por semana. O joelho passou limpo na aula experimental.",
+        criterio: "Seis quintas sem reação no joelho no dia seguinte. Aí decidimos se sobe para duas vezes por semana."
+      },
+      {
+        id: "elasticidade",
+        nome: "Elasticidade",
+        inicio: "2026-11-23",
+        fim: "2027-01-03",
+        escada: true,
+        resumo: "Corda em casa, um degrau por semana.",
+        criterio: "Séries de 30 s com trechos numa perna só, sem dor na hora nem 24 h depois."
+      },
+      {
+        id: "tenis",
+        nome: "Volta ao tênis",
+        aberta: true,
+        resumo: "Mais adiante em 2027. A definir."
+      }
+    ]
+  };
+
+  // src/planos.ts
+  var EMBUTIDOS = [PLANO];
+  function normalizarCodigo(bruto) {
+    return bruto.trim().toLowerCase();
+  }
+  function planoPorCodigo(codigo) {
+    const id = normalizarCodigo(codigo);
+    return EMBUTIDOS.find((p) => p.id === id) ?? null;
+  }
+  function planoDe(usuario) {
+    return usuario.plano ? planoPorCodigo(usuario.plano.id) : null;
+  }
+
+  // src/entrada.ts
+  function criarEntrada(deps) {
+    const tela2 = um("#tela");
+    let ativa = false;
+    let usuarios = [];
+    let modo = "lista";
+    let emailNovo = "";
+    let avisoDoGoogle = "";
+    let chegando = false;
+    const PESO = '<span class="prumo" aria-hidden="true"><svg viewBox="-190 -262 380 660"><circle cx="0" cy="-204" r="33" fill="none" stroke="currentColor" stroke-width="26"/><rect x="-76" y="-150" width="152" height="46" rx="16"/><path d="M-140-92h280l36 88L0 392-176-4z"/></svg></span>';
+    const AMOSTRA = '<div class="amostra" aria-hidden="true"><div class="am-semana">' + [["seg", "A"], ["ter", ""], ["qua", "B"], ["qui", ""], ["sex", "C"], ["sáb", ""], ["dom", ""]].map(([d, cod]) => '<span class="am-dia' + (d === "qua" ? " hoje" : "") + (cod ? "" : " folga") + '"><i>' + d + "</i><b>" + (cod || "·") + "</b></span>").join("") + '</div><div class="am-treino"><b>Treino B</b><span class="selo">hoje</span><span class="am-total"><b>47</b> min</span></div><div class="am-fase"><span class="am-nome">Base de força</span><span class="am-datas">semana 3 de 8</span><span class="trilha"><span class="barra" style="left:18%;width:56%"><span class="cheio" style="width:38%"></span></span><span class="agulha" style="left:39%"></span></span></div></div>';
+    function fatos() {
+      return '<dl class="fatos"><div><dt>Treino da semana</dt><dd>Cada dia com os exercícios, as séries e o jeito de fazer cada um.</dd></div><div><dt>Objetivo em fases</dt><dd>Uma linha do tempo mostra onde você está e o que falta para avançar.</dd></div><div><dt>Abre sem internet</dt><dd>Depois da primeira visita o app abre sem rede. Dá para instalar na tela de início.</dd></div></dl><p class="fatos-nota">Por enquanto os planos de treino entram por código. O editor de planos chega numa próxima versão.</p>';
+    }
+    const RODAPE = '<footer class="e-pe">' + (deps.armazem.duravel ? "<p>Os dados ficam só neste aparelho.</p>" : "") + '<p class="direitos"><span>© 2026 Tiago Vignatti</span> <span>Versão ' + esc("0.6.1") + "</span></p></footer>";
+    function moldura(pergunta, corpo) {
+      const inicio = modo === "entrar" && usuarios.length === 0;
+      const classes = "entrada" + (inicio ? " inicio" : "") + (chegando ? " chegando" : "");
+      return '<section class="' + classes + '" aria-labelledby="entrada-titulo"><header class="e-topo">' + PESO + '<h1 class="marca" id="entrada-titulo">Prumo</h1></header><div class="e-meio"><div class="apresenta"><p class="lema">Sua saúde no Prumo.</p><p class="lema-sub">O Prumo mostra o que fazer em cada dia e em que fase do seu objetivo você está.</p></div><div class="painel"><h2 class="pergunta">' + esc(pergunta) + "</h2>" + (deps.armazem.duravel ? "" : '<p class="alerta">Este navegador não deixou guardar dados. O que for criado aqui some quando a página fechar.</p>') + corpo + "</div>" + AMOSTRA + "</div>" + fatos() + RODAPE + "</section>";
+    }
+    function telaLista() {
+      return moldura(
+        "Quem vai treinar?",
+        '<ul class="usuarios">' + usuarios.map((u) => '<li><button class="usuario" type="button" data-entrar="' + esc(u.id) + '"><span class="rosto" aria-hidden="true">' + esc(inicial(u.perfil.nome)) + '</span><span class="u-texto"><span class="u-nome">' + esc(u.perfil.nome) + '</span><span class="u-email">' + esc(u.conta.email) + "</span></span>" + SETA + "</button></li>").join("") + '</ul><button class="botao suave" type="button" data-entrada="outra">Entrar com outra conta</button>'
+      );
+    }
+    function telaEntrar() {
+      const primeiro = usuarios.length === 0;
+      return moldura(
+        primeiro ? "Entre para começar." : "Entrar com outra conta",
+        /* O bloco do Google só aparece depois que o botão foi desenhado. */
+        '<div class="com-google" hidden><div class="g-botao"></div><p class="erro" id="google-erro" role="alert"' + (avisoDoGoogle ? "" : " hidden") + ">" + esc(avisoDoGoogle) + '</p><p class="ou"><span>ou</span></p></div><form class="formulario" data-form="email" novalidate><div class="campo"><label for="email">Email</label><input id="email" name="email" type="email" inputmode="email" maxlength="' + TAMANHO_MAXIMO_DO_EMAIL + '" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="email-erro"></div><p class="erro" id="email-erro" role="alert" hidden></p><button class="botao" type="button" data-enviar="1">Continuar com email</button>' + (primeiro ? "" : '<button class="botao-texto" type="button" data-entrada="voltar">Voltar</button>') + "</form>"
+      );
+    }
+    function telaNovo() {
+      return moldura(
+        "Primeira vez por aqui",
+        '<p class="sub">Entrando como ' + esc(emailNovo) + '.</p><form class="formulario" data-form="criar" novalidate><div class="campo"><label for="nome">Como quer ser chamado?</label><input id="nome" name="nome" type="text" maxlength="' + TAMANHO_MAXIMO_DO_NOME + '" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="nome-erro"></div><p class="erro" id="nome-erro" role="alert" hidden></p><details class="revela"><summary>Tenho um código de plano</summary><div class="campo"><label for="codigo">Código de plano</label><input id="codigo" name="codigo" type="text" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="codigo-erro"></div><p class="erro" id="codigo-erro" role="alert" hidden></p></details><button class="botao" type="button" data-enviar="1">Criar conta e entrar</button><button class="botao-texto" type="button" data-entrada="voltar">Voltar</button></form>'
+      );
+    }
+    function desenhar() {
+      tela2.innerHTML = modo === "novo" ? telaNovo() : modo === "entrar" ? telaEntrar() : telaLista();
+      chegando = false;
+      const bloco = tela2.querySelector(".com-google");
+      const alvo = bloco?.querySelector(".g-botao");
+      if (bloco && alvo && deps.google) {
+        const largura = um(".formulario", tela2).getBoundingClientRect().width;
+        void deps.google.desenharBotao(alvo, largura).then((pronto) => {
+          if (pronto && bloco.isConnected) bloco.hidden = false;
+        });
+      }
+    }
+    function avisar(seletor, texto) {
+      const lugar = tela2.querySelector(seletor);
+      if (!lugar) {
+        desenhar();
+        return;
+      }
+      lugar.textContent = texto;
+      lugar.hidden = !texto;
+    }
+    function irPara(novo, foco) {
+      modo = novo;
+      desenhar();
+      if (foco) focar(um(foco, tela2));
+    }
+    function acusar(form, campo, problema) {
+      const entrada = um('input[name="' + campo + '"]', form);
+      const erro = um("#" + campo + "-erro", form);
+      erro.textContent = problema ?? "";
+      erro.hidden = !problema;
+      if (problema) entrada.setAttribute("aria-invalid", "true");
+      else entrada.removeAttribute("aria-invalid");
+    }
+    async function guardarEEntrar(usuario) {
+      await deps.armazem.salvar(usuario);
+      pedirPermanencia();
+      avisoDoGoogle = "";
+      await deps.aoEntrar(usuario);
+    }
+    async function continuarComEmail(form) {
+      const email = limparEmail(String(new FormData(form).get("email") ?? ""));
+      const problema = problemaNoEmail(email);
+      acusar(form, "email", problema);
+      if (problema) {
+        focar(um("#email", form));
+        return;
+      }
+      const existente = await deps.armazem.porEmail(email);
+      if (existente) {
+        await deps.aoEntrar(existente);
+        return;
+      }
+      emailNovo = email;
+      irPara("novo", "#nome");
+    }
+    async function criar(form) {
+      const dados = new FormData(form);
+      const nome = limparNome(String(dados.get("nome") ?? ""));
+      const codigo = normalizarCodigo(String(dados.get("codigo") ?? ""));
+      const problemaDoNome = problemaNoNome(nome);
+      acusar(form, "nome", problemaDoNome);
+      let plano = null;
+      let problemaDoCodigo = null;
+      if (codigo) {
+        const achado = planoPorCodigo(codigo);
+        if (achado) plano = { origem: "embutido", id: achado.id };
+        else problemaDoCodigo = "Esse código não é de nenhum plano. Confira o código ou deixe em branco.";
+      }
+      acusar(form, "codigo", problemaDoCodigo);
+      if (problemaDoNome) {
+        focar(um("#nome", form));
+        return;
+      }
+      if (problemaDoCodigo) {
+        um("details", form).open = true;
+        focar(um("#codigo", form));
+        return;
+      }
+      const enviar = um("button[data-enviar]", form);
+      if (enviar.disabled) return;
+      enviar.disabled = true;
+      try {
+        const existente = await deps.armazem.porEmail(emailNovo);
+        if (existente) {
+          await deps.aoEntrar(existente);
+          return;
+        }
+        await guardarEEntrar(novoUsuario({ email: emailNovo }, nome, plano, /* @__PURE__ */ new Date()));
+      } catch {
+        if (!form.isConnected) return;
+        enviar.disabled = false;
+        acusar(form, "nome", "Não deu para guardar a conta neste aparelho. Tente de novo.");
+      }
+    }
+    async function entrarComGoogle(credencial) {
+      if (!ativa) return;
+      try {
+        const pessoa = lerCredencial(credencial, deps.clientId, /* @__PURE__ */ new Date());
+        const conta2 = { email: pessoa.email, google: { sub: pessoa.sub } };
+        const existente = await deps.armazem.porEmail(pessoa.email);
+        if (!existente) {
+          await guardarEEntrar(novoUsuario(conta2, pessoa.nome, null, /* @__PURE__ */ new Date()));
+        } else if (existente.conta.google?.sub !== pessoa.sub) {
+          await guardarEEntrar(mudado(existente, { conta: conta2 }, /* @__PURE__ */ new Date()));
+        } else {
+          avisoDoGoogle = "";
+          await deps.aoEntrar(existente);
+        }
+      } catch (motivo) {
+        avisoDoGoogle = motivo instanceof ErroDeFormato ? motivo.message : "Não deu para entrar com o Google. Tente de novo.";
+        if (ativa) avisar("#google-erro", avisoDoGoogle);
+      }
+    }
+    document.addEventListener("click", (e) => {
+      if (!ativa) return;
+      const b = e.target instanceof Element ? e.target.closest("button") : null;
+      if (!b) return;
+      const id = b.dataset.entrar;
+      if (id) {
+        void deps.armazem.abrir(id).then((u) => u ? deps.aoEntrar(u) : mostrar2());
+        return;
+      }
+      switch (b.dataset.entrada) {
+        case "outra":
+          irPara("entrar", "#email");
+          break;
+        case "voltar":
+          irPara(modo === "novo" ? "entrar" : "lista", modo === "novo" ? "#email" : void 0);
+          break;
+      }
+    });
+    aoEnviar("email", (form) => {
+      if (ativa) void continuarComEmail(form);
+    });
+    aoEnviar("criar", (form) => {
+      if (ativa) void criar(form);
+    });
+    async function mostrar2() {
+      usuarios = await deps.armazem.listar();
+      modo = usuarios.length ? "lista" : "entrar";
+      avisoDoGoogle = "";
+      ativa = true;
+      chegando = true;
+      document.documentElement.classList.add("na-entrada");
+      desenhar();
+      window.scrollTo(0, 0);
+    }
+    return {
+      mostrar: mostrar2,
+      esconder() {
+        ativa = false;
+        document.documentElement.classList.remove("na-entrada");
+      },
+      entrarComGoogle
+    };
+  }
+
+  // src/resumo.ts
+  function maiuscula2(s) {
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  function lista(partes) {
+    if (partes.length <= 1) return partes[0] ?? "";
+    return partes.slice(0, -1).join(", ") + " e " + (partes[partes.length - 1] ?? "");
+  }
+  function limpo(texto) {
+    return texto.replace(/[.\s]+$/, "");
+  }
+  function resumir(ficha, agora) {
+    const valor = (id) => {
+      const pergunta = perguntaPorId(id);
+      const fato2 = pergunta ? respostaDe(ficha, pergunta, agora) : null;
+      return fato2 ? fato2.valor : null;
+    };
+    const ultimo = (id) => fatoAtual(ficha, id)?.valor ?? null;
+    const emPalavras = (id, v) => {
+      const pergunta = perguntaPorId(id);
+      return pergunta ? mostrar(pergunta, v) : String(v);
+    };
+    const frases = [];
+    const objetivo = valor("objetivo");
+    if (typeof objetivo === "string") frases.push("Objetivo: " + limpo(objetivo) + ".");
+    const corpo = [];
+    const nascimento = valor("nascimento");
+    const altura = ultimo("altura");
+    const peso = ultimo("peso");
+    if (nascimento !== null) corpo.push("nasceu em " + nascimento);
+    if (altura !== null) corpo.push("mede " + emPalavras("altura", altura));
+    if (peso !== null) corpo.push("pesa " + emPalavras("peso", peso));
+    if (corpo.length) {
+      const imc = typeof altura === "number" && typeof peso === "number" ? peso / (altura / 100) ** 2 : null;
+      frases.push(maiuscula2(lista(corpo)) + (imc ? " (IMC " + imc.toFixed(1).replace(".", ",") + ")" : "") + ".");
+    }
+    const saude = [];
+    const checkup = valor("checkup");
+    if (checkup === "nunca") saude.push("nunca fez checkup");
+    else if (checkup !== null) saude.push("último checkup " + emPalavras("checkup", checkup).toLowerCase());
+    const condicoes = valor("condicoes");
+    if (typeof condicoes === "string") {
+      saude.push(/^nenhuma?$/i.test(condicoes) ? "sem condição diagnosticada" : "condição diagnosticada: " + limpo(condicoes));
+    }
+    const remedios = valor("remedios");
+    if (typeof remedios === "string") {
+      saude.push(/^nenhum$/i.test(remedios) ? "sem remédio de uso contínuo" : "remédio de uso contínuo: " + limpo(remedios));
+    }
+    const fumo = valor("fumo");
+    if (fumo === "sim") saude.push("fuma");
+    else if (fumo === "parei") saude.push("parou de fumar");
+    const alcool = valor("alcool");
+    if (alcool === "nao") saude.push("não bebe álcool");
+    else if (alcool !== null) saude.push("bebe álcool " + emPalavras("alcool", alcool).toLowerCase());
+    if (saude.length) frases.push(maiuscula2(saude.join("; ")) + ".");
+    const agoraMesmo = [];
+    const sono = valor("sono");
+    if (sono !== null) agoraMesmo.push("Dorme " + emPalavras("sono", sono) + " por noite.");
+    const semana = ["estresse", "disposicao", "alimentacao"].flatMap((id) => {
+      const v = valor(id);
+      const nome = { estresse: "estresse", disposicao: "disposição", alimentacao: "alimentação" }[id];
+      return v === null ? [] : [nome + " " + emPalavras(id, v).toLowerCase()];
+    });
+    if (semana.length) agoraMesmo.push("Nesta semana: " + lista(semana) + ".");
+    const dor = valor("dor");
+    if (typeof dor === "string") {
+      agoraMesmo.push(/^nenhuma?$/i.test(dor) ? "Sem dor que atrapalhe o treino." : "Dor que atrapalha o treino: " + limpo(dor) + ".");
+    }
+    if (agoraMesmo.length) frases.push(agoraMesmo.join(" "));
+    return frases;
+  }
+
+  // src/perfil.ts
+  var LAPIS = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 2.5l3 3L5.5 13.5H2.5v-3z"/><path d="M9 4l3 3"/></svg>';
+  var RESUMO_A_VISTA_MS = 30 * 1e3;
+  function criarPerfil(deps) {
+    let relogioDoResumo;
+    function caixaDoResumo(frases) {
+      return '<section class="resumo-caixa" aria-labelledby="resumo-titulo"><h3 id="resumo-titulo">Resumo</h3>' + (frases === null ? '<p class="resumo-estado">Escondido. Só aparece quando você pede.</p><button class="botao suave" type="button" data-perfil-acao="resumo" aria-expanded="false">Mostrar resumo</button>' : (frases.length ? '<div class="resumo-corpo">' + frases.map((f) => "<p>" + esc(f) + "</p>").join("") + "</div>" : '<p class="resumo-estado">Ainda não há respostas para resumir.</p>') + '<p class="resumo-estado">Some sozinho em 30 segundos.</p><button class="botao suave" type="button" data-perfil-acao="resumo" aria-expanded="true">Esconder resumo</button>') + "</section>";
+    }
+    function trocarResumo(aVista) {
+      window.clearTimeout(relogioDoResumo);
+      const caixa = document.querySelector(".folha .resumo-caixa");
+      const atual = deps.atual();
+      if (!caixa || !atual?.ficha) return;
+      caixa.outerHTML = caixaDoResumo(aVista ? resumir(atual.ficha, /* @__PURE__ */ new Date()) : null);
+      const botao = document.querySelector('.folha [data-perfil-acao="resumo"]');
+      if (botao) focar(botao);
+      if (aVista) relogioDoResumo = window.setTimeout(() => trocarResumo(false), RESUMO_A_VISTA_MS);
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && document.querySelector(".folha .resumo-corpo")) trocarResumo(false);
+    });
+    function folhaDoPerfil(usuario, plano, ficha) {
+      const { feitas, total } = ficha ? progresso(ficha, /* @__PURE__ */ new Date()) : { feitas: 0, total: 0 };
+      const criado = new Date(usuario.perfil.criadoEm);
+      const sobreOPlano = plano ? "Plano: " + plano.nome + "." : usuario.plano ? "O plano deste usuário não vem mais com o app." : "Sem plano ainda.";
+      return '<div class="nome-linha"><h2 id="folha-titulo">' + esc(usuario.perfil.nome) + '</h2><button class="lapis" type="button" data-perfil-acao="nome" aria-label="Mudar nome">' + LAPIS + '</button></div><p class="onde">' + esc(usuario.conta.email) + (usuario.conta.google ? ", conta Google" : "") + '.</p><p class="onde">Neste aparelho desde ' + esc(longa(criado) + " de " + criado.getFullYear()) + '.</p><p class="onde">' + esc(sobreOPlano) + "</p>" + (ficha ? caixaDoResumo(null) : "") + '<ul class="acoes">' + (ficha ? '<li><button type="button" data-perfil-acao="perguntar"><span>' + (feitas < total ? "Completar perfil" : "Perfil em dia") + "</span><small>" + feitas + " de " + total + ' perguntas respondidas.</small></button></li><li><button type="button" data-perfil-acao="respostas"><span>Suas respostas</span></button></li>' : "") + '<li><button type="button" data-perfil-acao="sair"><span>Sair</span></button></li><li><button class="perigo" type="button" data-perfil-acao="apagar"><span>Apagar esta conta</span></button></li></ul><p class="miudo">Prumo ' + esc("0.6.1") + "." + (deps.duravel ? " Os dados ficam só neste aparelho." : "") + "</p>";
+    }
+    function folhaDoNome(usuario) {
+      return '<h2 id="folha-titulo">Mudar nome</h2><form class="formulario" data-form="nome" novalidate><div class="campo"><label for="novo-nome">Como quer ser chamado?</label><input id="novo-nome" name="nome" type="text" value="' + esc(usuario.perfil.nome) + '" maxlength="' + TAMANHO_MAXIMO_DO_NOME + '" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="nome-erro"></div><p class="erro" id="nome-erro" role="alert" hidden></p><div class="dupla"><button class="botao" type="button" data-enviar="1">Salvar</button><button class="botao suave" type="button" data-perfil-acao="cancelar">Cancelar</button></div></form>';
+    }
+    function folhaDeApagar(usuario) {
+      return '<h2 id="folha-titulo">Apagar ' + esc(usuario.perfil.nome) + '?</h2><p class="corrido">Os dados desta conta saem deste aparelho e não dá para desfazer.</p><div class="dupla"><button class="botao perigo" type="button" data-perfil-acao="confirmar">Apagar</button><button class="botao suave" type="button" data-perfil-acao="cancelar">Cancelar</button></div>';
+    }
+    function abrir() {
+      const atual = deps.atual();
+      if (atual) abrirFolha(folhaDoPerfil(atual.usuario, atual.plano, atual.ficha));
+    }
+    async function salvarNome(form) {
+      const nome = limparNome(String(new FormData(form).get("nome") ?? ""));
+      const erro = um("#nome-erro", form);
+      const campo = um("#novo-nome", form);
+      const problema = problemaNoNome(nome) ?? await deps.aoMudarNome(nome);
+      erro.textContent = problema ?? "";
+      erro.hidden = !problema;
+      if (problema) {
+        campo.setAttribute("aria-invalid", "true");
+        focar(campo);
+        return;
+      }
+      const atual = deps.atual();
+      if (atual) trocarFolha(folhaDoPerfil(atual.usuario, atual.plano, atual.ficha));
+    }
+    aoEnviar("nome", (form) => {
+      void salvarNome(form);
+    });
+    document.addEventListener("click", (e) => {
+      const b = e.target instanceof Element ? e.target.closest("button[data-perfil-acao]") : null;
+      const atual = deps.atual();
+      if (!b || !atual) return;
+      switch (b.dataset.perfilAcao) {
+        case "resumo":
+          trocarResumo(b.getAttribute("aria-expanded") !== "true");
+          break;
+        case "perguntar":
+          deps.aoPerguntar();
+          break;
+        case "respostas":
+          deps.aoVerRespostas();
+          break;
+        case "nome":
+          trocarFolha(folhaDoNome(atual.usuario));
+          focar(um("#novo-nome"));
+          break;
+        case "sair":
+          fecharFolha();
+          void deps.aoSair();
+          break;
+        case "apagar":
+          trocarFolha(folhaDeApagar(atual.usuario));
+          break;
+        case "cancelar":
+          trocarFolha(folhaDoPerfil(atual.usuario, atual.plano, atual.ficha));
+          break;
+        case "confirmar":
+          b.setAttribute("disabled", "");
+          fecharFolha();
+          void deps.aoApagar(atual.usuario);
+          break;
+      }
+    });
+    return { abrir };
+  }
+
+  // src/treino.ts
+  function desenhosDoPlano(plano, estado) {
+    function totalDe(t) {
+      const ultimoBloco = t.blocos[t.blocos.length - 1];
+      const ultimoItem = ultimoBloco?.slots[ultimoBloco.slots.length - 1];
+      return ultimoItem ? ultimoItem.ate : 0;
+    }
+    function rotuloDoDia(d) {
+      const c = plano.semana[d];
+      if (!c) return DOW_L[d] + ", descanso";
+      if (c === "FUT") return DOW_L[d] + ", futevôlei";
+      return DOW_L[d] + ", treino " + c;
+    }
+    function faixaDaSemana() {
+      const hojeDow = diaDaSemana(estado.hoje);
+      let h = '<div class="semana" role="group" aria-label="Dias da semana">';
+      ORDEM.forEach((d) => {
+        const c = plano.semana[d];
+        const texto = c ? c === "FUT" ? "Fut" : c : "·";
+        h += '<button class="dia' + (c ? "" : " folga") + (d === hojeDow ? " e-hoje" : "") + '" data-dow="' + d + '" aria-pressed="' + (d === estado.dow) + '" aria-label="' + esc(rotuloDoDia(d)) + (d === hojeDow ? ", hoje" : "") + '"><span class="dow" aria-hidden="true">' + DOW[d] + '</span><span class="cod' + (texto.length > 1 ? " longo" : "") + '" aria-hidden="true">' + texto + "</span></button>";
+      });
+      return h + "</div>";
+    }
+    function telaDoDia() {
+      const sel = estado.dow;
+      const cod = plano.semana[sel];
+      const treino = cod && cod !== "FUT" ? plano.treinos[cod] : void 0;
+      if (cod === "FUT") return telaFutevolei();
+      if (treino) return telaTreino(treino) + cartaoCasa(sel);
+      return telaDescanso(sel, sel === diaDaSemana(estado.hoje));
+    }
+    function cabDoDia(titulo, minutos = 0) {
+      const eHoje = estado.dow === diaDaSemana(estado.hoje);
+      return '<div class="cab"><h1>' + esc(titulo) + "</h1>" + (eHoje ? '<span class="selo">hoje</span>' : '<span class="quando">' + DOW_L[estado.dow] + "</span>") + (minutos ? '<p class="total"><b>' + minutos + "</b> min</p>" : "") + "</div>";
+    }
+    function telaTreino(t) {
+      let h = '<section aria-label="Treino ' + esc(t.letra) + '">' + cabDoDia("Treino " + t.letra, totalDe(t)) + '<p class="sub">' + esc(t.titulo) + "</p>" + (t.contexto ? '<p class="contexto">' + esc(t.contexto) + "</p>" : "") + '<ol class="blocos">';
+      t.blocos.forEach((b, bi) => {
+        h += '<li><h2 class="b-cab"><span>' + esc(b.nome) + "</span>" + (b.nucleo ? '<span class="essencial">essencial</span>' : "") + '</h2><ol class="lista">';
+        b.slots.forEach((s, si) => {
+          h += '<li><button class="item" data-treino="' + esc(t.letra) + '" data-b="' + bi + '" data-s="' + si + '" aria-haspopup="dialog"><span class="t" aria-hidden="true">' + s.de + '′</span><span class="nome">' + esc(s.nome) + '</span><span class="dose">' + s.dose.map((d) => "<span>" + doseHTML(d) + "</span>").join("") + (s.nota ? "<small>" + esc(s.nota) + "</small>" : "") + "</span>" + SETA + '<span class="sr">, minutos ' + s.de + " a " + s.ate + "</span></button></li>";
+        });
+        h += "</ol></li>";
+      });
+      return h + "</ol></section>";
+    }
+    function doseDeCasa() {
+      let dose = plano.escada[0]?.dose ?? "";
+      plano.escada.forEach((p) => {
+        if (p.dose && estado.hoje >= dia(p.previsto)) dose = p.dose;
+      });
+      return dose;
+    }
+    function cartaoCasa(d) {
+      const c = plano.emCasa;
+      if (!c || !c.dias.includes(d)) return "";
+      const opcional = (c.opcional ?? []).includes(d);
+      return '<h2 class="b-cab">' + (opcional ? "Em casa, opcional" : "Em casa") + '</h2><button class="casa" data-casa="1" aria-haspopup="dialog"><span class="c-nome">' + esc(c.nome) + '</span><span class="dose">' + doseHTML(doseDeCasa()) + "</span>" + SETA + "</button>";
+    }
+    function telaFutevolei() {
+      const f = plano.futevolei;
+      return '<section aria-label="' + esc(f.titulo) + '">' + cabDoDia(f.titulo) + '<p class="hora">' + esc(f.hora) + "<small>" + esc(f.resumo) + '</small></p><ul class="notas">' + f.notas.map((n) => "<li>" + esc(n) + "</li>").join("") + "</ul></section>" + semaforo();
+    }
+    function proximaSessao(d) {
+      for (let i = 1; i <= 7; i++) {
+        const k = (d + i) % 7;
+        if (plano.semana[k]) return k;
+      }
+      return null;
+    }
+    function telaDescanso(sel, eHoje) {
+      const k = proximaSessao(sel);
+      let h = '<section aria-label="Descanso">' + cabDoDia("Descanso") + '<p class="sub">' + (eHoje ? "Hoje não tem treino." : maiuscula(DOW_L[sel]) + " não tem treino.") + '</p><p class="contexto">O tendão se adapta no intervalo entre as cargas. Dormir bem conta como treino.</p>' + cartaoCasa(sel);
+      if (k !== null) {
+        const c = plano.semana[k] ?? "";
+        h += '<button class="proximo" data-ir="' + k + '"><span><span class="c-rot">A seguir, ' + DOW_L[k] + '</span><span class="c-nome">' + (c === "FUT" ? esc(plano.futevolei.titulo) : "Treino " + esc(c)) + "</span></span>" + SETA + "</button>";
+      }
+      return h + "</section>";
+    }
+    function situacao(o) {
+      if (o.aberta) return { tipo: "aberta", texto: "A definir" };
+      const ini = dia(o.inicio);
+      const fim = dia(o.fim);
+      const h = estado.hoje;
+      if (h > fim) return { tipo: "feito", texto: "Concluído" };
+      if (h < ini) {
+        const n = dif(ini, h);
+        return { tipo: "futuro", texto: n === 1 ? "Começa amanhã" : "Começa em " + n + " dias, " + DOW_L[diaDaSemana(ini)] };
+      }
+      const sem = Math.floor(dif(h, ini) / 7) + 1;
+      const tot = Math.ceil((dif(fim, ini) + 1) / 7);
+      return { tipo: "agora-f", texto: "Em curso, semana " + sem + " de " + tot };
+    }
+    function janela() {
+      const datas = [estado.hoje];
+      plano.objetivos.forEach((o) => {
+        if (!o.aberta) datas.push(dia(o.inicio), dia(o.fim));
+      });
+      const tempos = datas.map((d) => d.getTime());
+      const min = new Date(Math.min(...tempos));
+      const max = new Date(Math.max(...tempos));
+      const temAberta = plano.objetivos.some((o) => o.aberta);
+      const ini = new Date(min.getFullYear(), min.getMonth(), 1);
+      const fim = new Date(max.getFullYear(), max.getMonth() + (temAberta ? 3 : 1), 1);
+      return { ini, fim, dias: dif(fim, ini), max };
+    }
+    function telaObjetivo() {
+      const j = janela();
+      const pct = (d) => Math.max(0, Math.min(100, dif(d, j.ini) / j.dias * 100));
+      const f2 = (n) => n.toFixed(2);
+      const hojePct = pct(estado.hoje);
+      const emCurso = plano.objetivos.filter((o) => situacao(o).tipo === "agora-f");
+      const futuras = plano.objetivos.filter((o) => situacao(o).tipo === "futuro");
+      const primeiraEmCurso = emCurso[0];
+      const primeiraFutura = futuras[0];
+      let h = '<section class="agora" aria-label="Fase atual">';
+      if (primeiraEmCurso) {
+        h += '<p class="rot">Agora</p>' + emCurso.map((o) => "<h1>" + esc(o.nome) + "</h1>").join("") + '<p class="resumo">' + esc(primeiraEmCurso.resumo) + "</p>";
+      } else if (primeiraFutura) {
+        h += '<p class="rot">A seguir</p><h1>' + esc(primeiraFutura.nome) + '</h1><p class="resumo">' + esc(primeiraFutura.resumo) + "</p>";
+      } else {
+        h += '<p class="rot">Agora</p><h1>Sem fase em curso</h1><p class="resumo">Defina a próxima fase no plano.</p>';
+      }
+      h += "</section>";
+      const meses = [];
+      for (let m = new Date(j.ini); m < j.fim; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) meses.push(m);
+      h += '<section class="tempo" aria-label="Linha do tempo"><div class="eixo" aria-hidden="true">';
+      const passo = Math.ceil(meses.length / 4);
+      let ano = meses[0]?.getFullYear();
+      meses.forEach((d, i) => {
+        let rotulo = "";
+        if (i % passo === 0) {
+          rotulo = mesCurto(d);
+          if (d.getFullYear() !== ano) {
+            ano = d.getFullYear();
+            rotulo += " " + String(ano).slice(2);
+          }
+        }
+        h += '<span class="mes" style="left:' + f2(pct(d)) + '%">' + rotulo + "</span>";
+      });
+      h += '<span class="aqui' + (hojePct < 8 ? " esq" : hojePct > 92 ? " dir" : "") + '" style="left:' + f2(hojePct) + '%">hoje, ' + curta(estado.hoje) + "</span></div><ol>";
+      plano.objetivos.forEach((o) => {
+        const s = situacao(o);
+        let esq;
+        let larg;
+        let datas = "2027";
+        let cheio = "";
+        let marcos = "";
+        if (o.aberta) {
+          esq = Math.min(92, pct(mais(j.max, 21)));
+          larg = 100 - esq;
+        } else {
+          const ini = dia(o.inicio);
+          const fim = dia(o.fim);
+          const duracao = dif(fim, ini) + 1;
+          esq = pct(ini);
+          larg = Math.max(1.2, pct(mais(fim, 1)) - esq);
+          datas = curta(ini) + " – " + curta(fim);
+          if (s.tipo === "agora-f") {
+            cheio = '<span class="cheio" style="width:' + f2((dif(estado.hoje, ini) + 1) / duracao * 100) + '%"></span>';
+          }
+          (o.marcos ?? []).forEach((mk) => {
+            marcos += '<span class="marco" style="left:' + f2(dif(dia(mk.data), ini) / duracao * 100) + '%"></span>';
+          });
+        }
+        h += '<li><button class="fase ' + s.tipo + '" data-fase="' + esc(o.id) + '" aria-haspopup="dialog"><span class="f-cab"><span class="f-nome">' + esc(o.nome) + '</span><span class="f-datas">' + datas + '</span></span><span class="trilha" aria-hidden="true"><span class="barra" style="left:' + f2(esq) + "%;width:" + f2(larg) + '%">' + cheio + marcos + '</span><span class="agulha" style="left:' + f2(hojePct) + '%"></span></span><span class="f-estado">' + esc(s.texto) + "</span>" + (s.tipo === "agora-f" && o.criterio ? '<span class="f-crit">Para avançar: ' + esc(o.criterio) + "</span>" : "") + "</button></li>";
+      });
+      h += "</ol></section>" + semaforo();
+      return h;
+    }
+    function semaforo() {
+      const s = plano.semaforo;
+      return '<section class="semaforo"><h2>' + esc(s.titulo) + "</h2><ol>" + s.faixas.map((f) => '<li><span class="luz ' + esc(f.cor) + '" aria-hidden="true"></span><span class="faixa">' + esc(f.faixa) + '</span><span class="s-txt"><b>' + esc(f.nome) + ".</b> " + esc(f.texto) + "</span></li>").join("") + "</ol></section>";
+    }
+    function escadaHTML() {
+      let atual = -1;
+      plano.escada.forEach((p, i) => {
+        if (estado.hoje >= dia(p.previsto)) atual = i;
+      });
+      return '<h3>Escada da corda</h3><ol class="escada">' + plano.escada.map((p, i) => "<li" + (i === atual ? ' class="atual"' : "") + '><span class="n">' + (i + 1) + '</span><span><span class="e-nome">' + esc(p.nome) + '</span><span class="e-data">' + (i === atual ? "Previsto para agora" : "A partir de " + longa(dia(p.previsto))) + "</span></span></li>").join("") + '</ol><p class="miudo">As datas são previsão. Só sobe de degrau quem passou limpo no dia seguinte.</p>';
+    }
+    function folhaItem(t, s) {
+      let h = '<h2 id="folha-titulo">' + esc(s.nome) + '</h2><p class="onde">Treino ' + esc(t.letra) + ", do minuto " + s.de + " ao " + s.ate + "</p>";
+      if (s.dose.length === 1) {
+        h += '<p class="unica">' + doseHTML(s.dose[0] ?? "") + (s.nota ? "<small>" + esc(s.nota) + "</small>" : "") + "</p>";
+      } else {
+        h += '<dl class="doses">' + s.dose.map((d, i) => "<div><dt>" + esc(s.rotulos?.[i] ?? "") + "</dt><dd>" + doseHTML(d) + "</dd></div>").join("") + "</dl>";
+      }
+      if (s.regra) h += '<p class="regra">' + esc(s.regra) + "</p>";
+      if (s.como) h += "<h3>Como fazer</h3><p>" + esc(s.como) + "</p>";
+      if (s.escada) h += escadaHTML();
+      if (s.porque) h += "<h3>Por quê</h3><p>" + esc(s.porque) + "</p>";
+      return h;
+    }
+    function folhaCasa() {
+      const c = plano.emCasa;
+      if (!c) return null;
+      let h = '<h2 id="folha-titulo">' + esc(c.nome) + '</h2><p class="onde">' + esc(c.quando) + '</p><p class="unica">' + doseHTML(doseDeCasa()) + "</p>";
+      if (c.regra) h += '<p class="regra">' + esc(c.regra) + "</p>";
+      if (c.como) h += "<h3>Como fazer</h3><p>" + esc(c.como) + "</p>";
+      h += escadaHTML();
+      if (c.porque) h += "<h3>Por quê</h3><p>" + esc(c.porque) + "</p>";
+      return h;
+    }
+    function folhaFase(o) {
+      const s = situacao(o);
+      let h = '<h2 id="folha-titulo">' + esc(o.nome) + "</h2>";
+      if (o.aberta) {
+        h += '<p class="onde">Sem datas ainda.</p>';
+      } else {
+        const ini = dia(o.inicio);
+        const fim = dia(o.fim);
+        const mesmoAno = ini.getFullYear() === fim.getFullYear();
+        h += '<p class="onde">' + longa(ini) + (mesmoAno ? "" : " de " + ini.getFullYear()) + " a " + longa(fim) + " de " + fim.getFullYear() + ". " + esc(s.texto) + ".</p>";
+      }
+      h += '<p class="corrido">' + esc(o.resumo) + "</p>";
+      if (!o.aberta) (o.marcos ?? []).forEach((mk) => {
+        h += '<p class="regra">' + esc(mk.texto) + "</p>";
+      });
+      if (o.criterio) h += "<h3>Para avançar</h3><p>" + esc(o.criterio) + "</p>";
+      if (o.escada) h += escadaHTML();
+      return h;
+    }
+    return {
+      faixaDaSemana,
+      dia: telaDoDia,
+      objetivo: telaObjetivo,
+      folhaItem(letra, bloco, item) {
+        const t = plano.treinos[letra];
+        const s = t?.blocos[bloco]?.slots[item];
+        return t && s ? folhaItem(t, s) : null;
+      },
+      folhaCasa,
+      folhaFase(id) {
+        const o = plano.objetivos.find((x) => x.id === id);
+        return o ? folhaFase(o) : null;
+      }
+    };
+  }
+  function criarTelas(deps) {
+    const agora = /* @__PURE__ */ new Date();
+    const estado = { aba: "treino", hoje: meiaNoite(agora), dow: diaDaSemana(agora), saudacao: saudacao(agora) };
+    const tela2 = um("#tela");
+    const abas = um(".abas");
+    let usuario = null;
+    let desenhos = null;
+    function cabecalho(comSaudacao, resto = "") {
+      const nome = usuario ? usuario.perfil.nome : "";
+      const data = maiuscula(DOW_L[diaDaSemana(estado.hoje)] + ", " + longa(estado.hoje));
+      return '<header class="topo"><div class="linha-data"><p class="data">' + esc(data) + '</p><button class="eu" data-perfil="1" aria-haspopup="dialog" aria-label="Perfil de ' + esc(nome) + '"><span aria-hidden="true">' + esc(inicial(nome)) + "</span></button></div>" + (comSaudacao ? '<p class="saudacao">' + esc(estado.saudacao + ", " + nome) + "</p>" : "") + resto + "</header>";
+    }
+    function telaTreino() {
+      if (!desenhos) return cabecalho(true) + semPlano();
+      return cabecalho(true, desenhos.faixaDaSemana()) + desenhos.dia();
+    }
+    function telaObjetivo() {
+      if (desenhos) return cabecalho(false) + desenhos.objetivo();
+      return cabecalho(false) + '<section class="vazio" aria-label="Sem objetivo"><h1>Sem objetivo</h1><p class="sub">As fases aparecem aqui quando houver um plano.</p></section>';
+    }
+    function semPlano() {
+      const nome = usuario ? usuario.perfil.nome : "";
+      return '<section class="vazio" aria-label="Sem plano"><h1>Sem plano</h1><p class="sub">' + esc(nome) + ' ainda não tem um plano de treinos.</p><p class="contexto">O editor de planos chega numa próxima versão.</p><details class="revela"><summary>Tenho um código de plano</summary><form class="formulario" data-form="codigo" novalidate><div class="campo"><label for="codigo">Código de plano</label><input id="codigo" name="codigo" type="text" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="codigo-erro"></div><p class="erro" id="codigo-erro" role="alert" hidden></p><button class="botao" type="button" data-enviar="1">Usar este plano</button></form></details></section>';
+    }
+    function desenhar() {
+      tela2.innerHTML = estado.aba === "objetivo" ? telaObjetivo() : telaTreino();
+      document.querySelectorAll(".aba").forEach((aba) => {
+        if (aba.dataset.aba === estado.aba) aba.setAttribute("aria-current", "page");
+        else aba.removeAttribute("aria-current");
+      });
+    }
+    function diaDoBotao(valor) {
+      const n = Number(valor);
+      return valor !== void 0 && Number.isInteger(n) && n >= 0 && n <= 6 ? n : null;
+    }
+    function abrir(html) {
+      if (html) abrirFolha(html);
+    }
+    document.addEventListener("click", (e) => {
+      if (!usuario) return;
+      const b = e.target instanceof Element ? e.target.closest("button") : null;
+      if (!b) return;
+      const dados = b.dataset;
+      if (dados.aba === "treino" || dados.aba === "objetivo") {
+        if (estado.aba !== dados.aba) {
+          estado.aba = dados.aba;
+          desenhar();
+        }
+        window.scrollTo(0, 0);
+      } else if (dados.perfil) {
+        deps.aoAbrirPerfil();
+      } else if (dados.dow !== void 0) {
+        const d = diaDoBotao(dados.dow);
+        if (d === null) return;
+        estado.dow = d;
+        desenhar();
+        const alvo = tela2.querySelector('.dia[aria-pressed="true"]');
+        if (alvo) focar(alvo);
+      } else if (dados.ir !== void 0) {
+        const d = diaDoBotao(dados.ir);
+        if (d === null) return;
+        estado.dow = d;
+        desenhar();
+        window.scrollTo(0, 0);
+      } else if (dados.casa) {
+        abrir(desenhos?.folhaCasa());
+      } else if (b.classList.contains("item")) {
+        abrir(desenhos?.folhaItem(dados.treino ?? "", Number(dados.b), Number(dados.s)));
+      } else if (dados.fase) {
+        abrir(desenhos?.folhaFase(dados.fase));
+      }
+    });
+    aoEnviar("codigo", (form) => {
+      if (!usuario) return;
+      const campo = um('input[name="codigo"]', form);
+      const erro = um(".erro", form);
+      void deps.aoUsarCodigo(campo.value).then((problema) => {
+        if (!problema || !form.isConnected) return;
+        erro.textContent = problema;
+        erro.hidden = false;
+        campo.setAttribute("aria-invalid", "true");
+        focar(campo);
+      });
+    });
+    function virouODia() {
+      const hoje = meiaNoite(/* @__PURE__ */ new Date());
+      if (hoje.getTime() === estado.hoje.getTime()) return false;
+      const estavaHoje = estado.dow === diaDaSemana(estado.hoje);
+      estado.hoje = hoje;
+      if (estavaHoje) estado.dow = diaDaSemana(hoje);
+      return true;
+    }
+    function mudouASaudacao() {
+      const atual = saudacao(/* @__PURE__ */ new Date());
+      if (atual === estado.saudacao) return false;
+      estado.saudacao = atual;
+      return true;
+    }
+    function conferirData() {
+      const virou = virouODia();
+      const mudou = mudouASaudacao();
+      if ((virou || mudou) && usuario && !folhaAberta()) desenhar();
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) conferirData();
+    });
+    window.addEventListener("pageshow", conferirData);
+    window.setInterval(conferirData, 6e4);
+    return {
+      mostrar(quem, plano) {
+        const mesmoUsuario = usuario?.id === quem.id;
+        usuario = quem;
+        virouODia();
+        mudouASaudacao();
+        if (!mesmoUsuario) {
+          estado.aba = "treino";
+          estado.dow = diaDaSemana(estado.hoje);
+        }
+        desenhos = plano ? desenhosDoPlano(plano, estado) : null;
+        abas.hidden = false;
+        desenhar();
+      },
+      esconder() {
+        usuario = null;
+        desenhos = null;
+        abas.hidden = true;
+        tela2.innerHTML = "";
+      }
+    };
+  }
+
+  // src/main.ts
+  var tela = um("#tela");
+  var ESPERA_PELA_FICHA_MS = 1500;
+  async function iniciar() {
+    const armazem = await abrirArmazem();
+    let usuario = null;
+    let ficha = null;
+    const convite = criarConvite({
+      duravel: armazem.duravel,
+      ficha: () => usuario ? ficha : null,
+      async guardar(nova) {
+        const antes = ficha;
+        ficha = nova;
+        try {
+          await armazem.salvarFicha(nova);
+        } catch {
+          if (ficha === nova) ficha = antes;
+          return false;
+        }
+        return true;
+      }
+    });
+    const perfil = criarPerfil({
+      duravel: armazem.duravel,
+      atual: () => usuario ? { usuario, plano: planoDe(usuario), ficha } : null,
+      aoPerguntar: () => convite.perguntar(),
+      aoVerRespostas: () => convite.verRespostas(),
+      aoSair: sair,
+      async aoMudarNome(nome) {
+        if (!usuario) return null;
+        const novo = mudado(usuario, { nome }, /* @__PURE__ */ new Date());
+        try {
+          await armazem.salvar(novo);
+        } catch {
+          return "Não deu para guardar o nome neste aparelho. Tente de novo.";
+        }
+        usuario = novo;
+        telas.mostrar(novo, planoDe(novo));
+        return null;
+      },
+      async aoApagar(quem) {
+        await armazem.remover(quem.id);
+        await sair();
+      }
+    });
+    const telas = criarTelas({
+      aoAbrirPerfil: () => perfil.abrir(),
+      async aoUsarCodigo(codigo) {
+        const plano = planoPorCodigo(codigo);
+        if (!usuario) return null;
+        if (!codigo.trim()) return "Escreva o código do plano.";
+        if (!plano) return "Esse código não é de nenhum plano. Confira o código.";
+        const comPlano = mudado(usuario, { plano: { origem: "embutido", id: plano.id } }, /* @__PURE__ */ new Date());
+        try {
+          await armazem.salvar(comPlano);
+        } catch {
+          return "Não deu para guardar o plano neste aparelho. Tente de novo.";
+        }
+        usuario = comPlano;
+        telas.mostrar(comPlano, plano);
+        return null;
+      }
+    });
+    const clientId = clientIdDaPagina();
+    const google = clientId ? criarGoogle(clientId, (credencial) => {
+      void entrada.entrarComGoogle(credencial);
+    }) : null;
+    const entrada = criarEntrada({ armazem, google, clientId, aoEntrar: entrar });
+    let jaAbriu = false;
+    function chegou() {
+      window.scrollTo(0, 0);
+      if (jaAbriu) focar(tela);
+      jaAbriu = true;
+    }
+    async function entrar(quem) {
+      const leitura = armazem.ficha(quem.id).catch(() => null);
+      const semEspera = new Promise((ok) => {
+        window.setTimeout(() => ok(void 0), ESPERA_PELA_FICHA_MS);
+      });
+      const guardada = await Promise.race([leitura, semEspera]);
+      ficha = guardada === void 0 ? null : guardada ?? novaFicha(quem.id, /* @__PURE__ */ new Date());
+      if (guardada === void 0) {
+        void leitura.then((atrasada) => {
+          if (usuario?.id === quem.id && !ficha) ficha = atrasada ?? novaFicha(quem.id, /* @__PURE__ */ new Date());
+        });
+      }
+      usuario = quem;
+      entrada.esconder();
+      telas.mostrar(quem, planoDe(quem));
+      chegou();
+      await armazem.definirSessao(quem.id).catch(() => {
+      });
+    }
+    async function sair() {
+      usuario = null;
+      ficha = null;
+      convite.esconder();
+      google?.esquecer();
+      fecharFolha();
+      telas.esconder();
+      const esquecer = armazem.definirSessao(null).catch(() => {
+      });
+      await entrada.mostrar();
+      chegou();
+      await esquecer;
+    }
+    const id = await armazem.sessao().catch(() => null);
+    const lembrado = id ? await armazem.abrir(id).catch(() => null) : null;
+    if (lembrado) await entrar(lembrado);
+    else await sair();
+  }
+  iniciar().catch(() => {
+    tela.innerHTML = '<section class="entrada"><h1 class="marca">Prumo</h1><p class="sub">Não deu para abrir o app. Feche e abra de novo.</p></section>';
+  });
+  registrarAtualizacoes();
+})();
+</script>
+</body>
+</html>

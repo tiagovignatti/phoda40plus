@@ -38,6 +38,15 @@ jobs:
       - name: Testar
         run: npm run testar
 
+      # O WebKit só roda aqui: o rastro de um teste que falhou é o que há para olhar.
+      - name: Guardar o rastro dos testes que falharam
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 7
+
       - name: Enviar para o ramo gh-pages
         if: github.event_name != 'pull_request'
         env:

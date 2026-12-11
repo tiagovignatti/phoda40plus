@@ -1,8 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { lerCredencial } from '../../src/google';
 import {
-  ErroDeFormato, deBackup, inicial, limparEmail, limparNome, migrar, mudado, nomeDoArquivoDeBackup, novoId, novoUsuario,
-  paraBackup, problemaNoEmail, problemaNoNome,
+  ErroDeFormato, inicial, limparEmail, limparNome, migrar, mudado, novoId, novoUsuario, problemaNoEmail, problemaNoNome,
 } from '../../src/modelo';
 import { planoDe, planoPorCodigo } from '../../src/planos';
 import type { Conta } from '../../src/tipos';
@@ -97,37 +96,6 @@ test.describe('documento do usuário', () => {
 
   test('migrar avisa quando os dados são de uma versão mais nova do app', () => {
     expect(() => migrar({ ...novoUsuario(ANA, 'Ana', null, AGORA), versao: 3 })).toThrow(/versão mais nova/);
-  });
-});
-
-test.describe('backup', () => {
-  test('o que paraBackup escreve, deBackup lê de volta', () => {
-    const usuario = novoUsuario(TIAGO, 'Tiago', PLANO, AGORA);
-    const texto = paraBackup(usuario, AGORA);
-    expect(JSON.parse(texto)).toMatchObject({ app: 'prumo', tipo: 'usuario', formato: 2, exportadoEm: '2026-12-09T12:00:00.000Z' });
-    expect(deBackup(texto)).toEqual({ tipo: 'conta', usuario });
-  });
-
-  test('deBackup recusa arquivo de outra coisa, com uma mensagem para a tela', () => {
-    for (const texto of ['', 'não é json', '[]', '{"app":"outro"}', JSON.stringify({ app: 'prumo', tipo: 'usuario', formato: 2, usuario: {} }), 'x'.repeat(1_000_001)]) {
-      expect(() => deBackup(texto)).toThrow(ErroDeFormato);
-    }
-    expect(() => deBackup('{"app":"outro"}')).toThrow('Esse arquivo não é um backup do Prumo.');
-    expect(() => deBackup(JSON.stringify({ app: 'prumo', tipo: 'usuario', formato: 3 }))).toThrow(/versão mais nova/);
-  });
-
-  test('de um backup de antes do login por email só vem o plano', () => {
-    for (const app of ['prumo', 'phoda40plus']) {
-      const usuario = { versao: 1, id: 'a'.repeat(32), perfil: { nome: 'Tiago', criadoEm: AGORA.toISOString() }, plano: PLANO, atualizadoEm: AGORA.toISOString() };
-      expect(deBackup(JSON.stringify({ app, tipo: 'usuario', formato: 1, exportadoEm: AGORA.toISOString(), usuario }))).toEqual({ tipo: 'antigo', plano: PLANO });
-      expect(deBackup(JSON.stringify({ app, tipo: 'usuario', formato: 1, usuario: { ...usuario, plano: null } }))).toEqual({ tipo: 'antigo', plano: null });
-    }
-  });
-
-  test('o nome do arquivo leva o nome e a data, sem acentos', () => {
-    const usuario = novoUsuario(ANA, 'José Antônio', null, AGORA);
-    expect(nomeDoArquivoDeBackup(usuario, new Date(2026, 11, 9))).toBe('prumo-jose-antonio-2026-12-09.json');
-    expect(nomeDoArquivoDeBackup(novoUsuario(ANA, '★', null, AGORA), new Date(2027, 0, 5))).toBe('prumo-usuario-2027-01-05.json');
   });
 });
 

@@ -30,15 +30,6 @@ async function iniciar(): Promise<void> {
       telas.mostrar(novo, planoDe(novo));
       return null;
     },
-    async aoImportarPlano(plano) {
-      if (!usuario) return null;
-      const novo = mudado(usuario, { plano }, new Date());
-      if (!planoDe(novo)) return 'O plano desse backup não vem mais com o app.';
-      try { await armazem.salvar(novo); } catch { return 'Não deu para guardar o plano neste aparelho. Tente de novo.'; }
-      usuario = novo;
-      telas.mostrar(novo, planoDe(novo));
-      return null;
-    },
     async aoApagar(quem) {
       await armazem.remover(quem.id);
       await sair();

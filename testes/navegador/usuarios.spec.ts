@@ -1,6 +1,5 @@
-import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { CODIGO, QUARTA, abrir, abrirPerfil, criarUsuario, emailDe, listaDeUsuarios, sair } from './apoio';
+import { CODIGO, abrir, abrirPerfil, criarUsuario, emailDe, listaDeUsuarios, sair } from './apoio';
 
 test.describe('entrar com email', () => {
   test('a primeira abertura pede o email, e a conta nova começa sem plano', async ({ page }) => {
@@ -176,94 +175,6 @@ test.describe('várias contas no mesmo aparelho', () => {
 
     await page.reload();
     await expect(listaDeUsuarios(page)).toHaveText(['Tiago']);
-  });
-});
-
-test.describe('backup', () => {
-  test('exportar, apagar e importar devolve a conta com o plano', async ({ page }) => {
-    /* Sem painel de compartilhar, o backup sai como download. */
-    await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'share', { value: undefined, configurable: true }); });
-    await abrir(page);
-    await criarUsuario(page, 'Tiago', CODIGO);
-
-    await abrirPerfil(page, 'Tiago');
-    const esperaDoDownload = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Exportar backup' }).click();
-    const download = await esperaDoDownload;
-    expect(download.suggestedFilename()).toBe('prumo-tiago-2026-12-09.json');
-    await expect(page.getByRole('status').filter({ hasText: 'Backup exportado: prumo-tiago-2026-12-09.json' })).toBeVisible();
-    const texto = await readFile(await download.path(), 'utf8');
-    expect(JSON.parse(texto)).toMatchObject({
-      app: 'prumo', tipo: 'usuario', formato: 2,
-      usuario: { versao: 2, conta: { email: emailDe('Tiago') }, perfil: { nome: 'Tiago' }, plano: { origem: 'embutido', id: 'tiago' } },
-    });
-
-    await page.getByRole('button', { name: 'Apagar esta conta' }).click();
-    await page.getByRole('button', { name: 'Apagar', exact: true }).click();
-    await expect(page.getByText('Entre para começar.')).toBeVisible();
-
-    const arquivo = { name: download.suggestedFilename(), mimeType: 'application/json', buffer: Buffer.from(texto) };
-    await page.locator('#tela input[type="file"]').setInputFiles(arquivo);
-    await expect(page.getByRole('heading', { name: 'Treino B' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Perfil de Tiago' })).toBeVisible();
-
-    /* O mesmo backup de novo não duplica a conta. */
-    await sair(page, 'Tiago');
-    await page.locator('#tela input[type="file"]').setInputFiles(arquivo);
-    await expect(page.getByRole('alert').filter({ hasText: 'Essa conta já está neste aparelho.' })).toBeVisible();
-    await expect(listaDeUsuarios(page)).toHaveText(['Tiago']);
-  });
-
-  test('um backup de antes do login por email traz o plano pelo perfil', async ({ page }) => {
-    const antigo = JSON.stringify({
-      app: 'phoda40plus', tipo: 'usuario', formato: 1, exportadoEm: QUARTA.toISOString(),
-      usuario: { versao: 1, id: 'a'.repeat(32), perfil: { nome: 'Tiago', criadoEm: QUARTA.toISOString() }, plano: { origem: 'embutido', id: 'tiago' }, atualizadoEm: QUARTA.toISOString() },
-    });
-    const arquivo = { name: 'phoda40plus-tiago-2026-12-08.json', mimeType: 'application/json', buffer: Buffer.from(antigo) };
-    await abrir(page);
-
-    /* Na entrada ele não basta: falta o email. O aviso não apaga o que já foi digitado. */
-    await page.getByLabel('Email').fill('rascunho@exemplo.com');
-    await page.locator('#tela input[type="file"]').setInputFiles(arquivo);
-    await expect(page.getByRole('alert').filter({ hasText: 'Esse backup é de antes do login por email. Entre na sua conta e importe pelo perfil.' })).toBeVisible();
-    await expect(page.getByLabel('Email')).toHaveValue('rascunho@exemplo.com');
-
-    await criarUsuario(page, 'Tiago');
-    await expect(page.getByRole('heading', { name: 'Sem plano' })).toBeVisible();
-    await abrirPerfil(page, 'Tiago');
-    await page.locator('.folha input[type="file"]').setInputFiles(arquivo);
-    await expect(page.getByRole('status').filter({ hasText: 'Plano importado: Treinos do Tiago.' })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('heading', { name: 'Treino B' })).toBeVisible();
-
-    await page.reload();
-    await expect(page.getByRole('heading', { name: 'Treino B' })).toBeVisible();
-  });
-
-  test('um arquivo que não é backup é recusado', async ({ page }) => {
-    await abrir(page);
-    await page.locator('#tela input[type="file"]').setInputFiles({ name: 'fotos.json', mimeType: 'application/json', buffer: Buffer.from('{"fotos":[]}') });
-    await expect(page.getByRole('alert').filter({ hasText: 'Esse arquivo não é um backup do Prumo.' })).toBeVisible();
-    await expect(page.getByText('Entre para começar.')).toBeVisible();
-  });
-
-  test('num aparelho que compartilha arquivos, o backup vai para o painel de compartilhar', async ({ page }) => {
-    await page.addInitScript(() => {
-      const janela = window as unknown as { compartilhado?: string };
-      const coarse = window.matchMedia.bind(window);
-      window.matchMedia = (consulta: string) => (consulta === '(pointer: coarse)' ? { ...coarse(consulta), matches: true } : coarse(consulta));
-      Object.defineProperty(Navigator.prototype, 'canShare', { value: (dados: ShareData) => !!dados.files?.length, configurable: true });
-      Object.defineProperty(Navigator.prototype, 'share', {
-        value: async (dados: ShareData) => { janela.compartilhado = dados.files?.[0]?.name ?? ''; },
-        configurable: true,
-      });
-    });
-    await abrir(page);
-    await criarUsuario(page, 'Ana Maria');
-    await abrirPerfil(page, 'Ana Maria');
-    await page.getByRole('button', { name: 'Exportar backup' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Backup exportado: prumo-ana-maria-2026-12-09.json' })).toBeVisible();
-    expect(await page.evaluate(() => (window as unknown as { compartilhado?: string }).compartilhado)).toBe('prumo-ana-maria-2026-12-09.json');
   });
 });
 

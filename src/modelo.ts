@@ -1,11 +1,10 @@
-/* O documento de cada usuário: criar, validar, migrar e virar arquivo de
-   backup. Nada aqui toca na tela nem no armazenamento. */
-import type { Backup, Conta, RefPlano, Usuario } from './tipos';
+/* O documento de cada usuário: criar, validar e migrar. Nada aqui toca na
+   tela nem no armazenamento. */
+import type { Conta, RefPlano, Usuario } from './tipos';
 
 export const VERSAO_DO_DOCUMENTO = 2;
 export const TAMANHO_MAXIMO_DO_NOME = 40;
 export const TAMANHO_MAXIMO_DO_EMAIL = 254;
-const TAMANHO_MAXIMO_DO_ARQUIVO = 1_000_000;
 
 /** Dados que não têm o formato esperado. A mensagem pode ir para a tela. */
 export class ErroDeFormato extends Error {
@@ -96,7 +95,7 @@ function conta(valor: unknown): Conta | null {
   return { email, google: { sub: g.sub } };
 }
 
-/** Confere dados vindos do aparelho ou de um arquivo e devolve o documento
+/** Confere dados vindos do aparelho e devolve o documento
     na versão atual, só com os campos conhecidos. Lança ErroDeFormato. */
 export function migrar(bruto: unknown): Usuario {
   const d = objeto(bruto);
@@ -108,7 +107,7 @@ export function migrar(bruto: unknown): Usuario {
     throw new ErroDeFormato('Esses dados vieram de uma versão mais nova do app. Atualize o app e tente de novo.');
   }
   /* A versão 1 não tinha conta. Não há como inventar um email, então esses
-     perfis ficam de fora: quem usava entra de novo e importa o backup. */
+     perfis ficam de fora: quem usava entra de novo. */
   if (versao < 2) throw new ErroDeFormato('Esse perfil é de antes do login por email.');
   const perfil = objeto(d.perfil);
   const nome = typeof perfil?.nome === 'string' ? limparNome(perfil.nome) : '';
@@ -125,46 +124,4 @@ export function migrar(bruto: unknown): Usuario {
     plano: refPlano(d.plano),
     atualizadoEm: dataISO(d.atualizadoEm) ?? criadoEm,
   };
-}
-
-/* ───────── Backup ───────── */
-
-export function paraBackup(usuario: Usuario, agora: Date): string {
-  const backup: Backup = { app: 'prumo', tipo: 'usuario', formato: 2, exportadoEm: agora.toISOString(), usuario };
-  return JSON.stringify(backup, null, 2) + '\n';
-}
-
-/** O que um arquivo de backup traz: a conta inteira (formato 2) ou, de um
-    backup de antes do login por email (formato 1), só o plano. */
-export type LidoDoBackup =
-  | { tipo: 'conta'; usuario: Usuario }
-  | { tipo: 'antigo'; plano: RefPlano | null };
-
-/** Lê o texto de um arquivo de backup. Lança ErroDeFormato. */
-export function deBackup(texto: string): LidoDoBackup {
-  let bruto: unknown = null;
-  if (texto.length <= TAMANHO_MAXIMO_DO_ARQUIVO) {
-    try { bruto = JSON.parse(texto); } catch { /* cai na mensagem abaixo */ }
-  }
-  const d = objeto(bruto);
-  if (!d || (d.app !== 'prumo' && d.app !== 'phoda40plus') || d.tipo !== 'usuario' || typeof d.formato !== 'number' || d.formato < 1) {
-    throw new ErroDeFormato('Esse arquivo não é um backup do Prumo.');
-  }
-  if (d.formato > 2) {
-    throw new ErroDeFormato('Esse backup veio de uma versão mais nova do app. Atualize o app e tente de novo.');
-  }
-  if (d.formato === 1) {
-    const u = objeto(d.usuario);
-    if (!u) throw new ErroDeFormato('Esse arquivo não é um backup do Prumo.');
-    return { tipo: 'antigo', plano: refPlano(u.plano) };
-  }
-  return { tipo: 'conta', usuario: migrar(d.usuario) };
-}
-
-/** “prumo-ana-maria-2026-12-09.json” */
-export function nomeDoArquivoDeBackup(usuario: Usuario, agora: Date): string {
-  const nome = usuario.perfil.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  const data = [agora.getFullYear(), agora.getMonth() + 1, agora.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-  return ['prumo', nome || 'usuario', data].join('-') + '.json';
 }

@@ -1,10 +1,10 @@
-/* A tela de entrada: entrar com o Google ou com um email, escolher uma conta
-   que já está neste aparelho, ou trazer uma de um arquivo de backup. Não há
-   senha nem confirmação do email: os dados ficam só no aparelho. */
+/* A tela de entrada: entrar com o Google ou com um email, ou escolher uma
+   conta que já está neste aparelho. Não há senha nem confirmação do email:
+   os dados ficam só no aparelho. */
 import { pedirPermanencia, type Armazem } from './armazem';
 import { lerCredencial, type Google } from './google';
 import {
-  ErroDeFormato, deBackup, inicial, limparEmail, limparNome, mudado, novoId, novoUsuario, problemaNoEmail, problemaNoNome,
+  ErroDeFormato, inicial, limparEmail, limparNome, mudado, novoUsuario, problemaNoEmail, problemaNoNome,
   TAMANHO_MAXIMO_DO_EMAIL, TAMANHO_MAXIMO_DO_NOME,
 } from './modelo';
 import { normalizarCodigo, planoPorCodigo } from './planos';
@@ -34,8 +34,6 @@ export function criarEntrada(deps: Dependencias): Entrada {
   let modo: Modo = 'lista';
   /** O email digitado, enquanto a pessoa completa o cadastro. */
   let emailNovo = '';
-  /** Mensagem sobre o arquivo de backup, logo abaixo do botão de importar. */
-  let avisoDoArquivo = '';
   /** Mensagem do Google, logo abaixo do botão dele. */
   let avisoDoGoogle = '';
   /** Só no primeiro desenho depois de chegar à entrada o prumo balança até parar. */
@@ -85,12 +83,6 @@ export function criarEntrada(deps: Dependencias): Entrada {
       corpo + '</div>' + AMOSTRA + '</div>' + fatos() + RODAPE + '</section>';
   }
 
-  function importar(): string {
-    return '<div class="importar"><button class="botao-texto" type="button" data-entrada="importar">Importar backup</button>' +
-      '<input class="sr" type="file" accept="application/json,.json" tabindex="-1" aria-label="Arquivo de backup">' +
-      '<p class="erro" role="alert"' + (avisoDoArquivo ? '' : ' hidden') + '>' + esc(avisoDoArquivo) + '</p></div>';
-  }
-
   function telaLista(): string {
     return moldura('Quem vai treinar?',
       '<ul class="usuarios">' + usuarios.map((u) =>
@@ -98,8 +90,7 @@ export function criarEntrada(deps: Dependencias): Entrada {
         '<span class="rosto" aria-hidden="true">' + esc(inicial(u.perfil.nome)) + '</span>' +
         '<span class="u-texto"><span class="u-nome">' + esc(u.perfil.nome) + '</span>' +
         '<span class="u-email">' + esc(u.conta.email) + '</span></span>' + SETA + '</button></li>').join('') + '</ul>' +
-      '<button class="botao suave" type="button" data-entrada="outra">Entrar com outra conta</button>' +
-      importar());
+      '<button class="botao suave" type="button" data-entrada="outra">Entrar com outra conta</button>');
   }
 
   function telaEntrar(): string {
@@ -115,7 +106,7 @@ export function criarEntrada(deps: Dependencias): Entrada {
       '<p class="erro" id="email-erro" role="alert" hidden></p>' +
       '<button class="botao" type="button" data-enviar="1">Continuar com email</button>' +
       (primeiro ? '' : '<button class="botao-texto" type="button" data-entrada="voltar">Voltar</button>') +
-      '</form>' + (primeiro ? importar() : ''));
+      '</form>');
   }
 
   function telaNovo(): string {
@@ -172,7 +163,6 @@ export function criarEntrada(deps: Dependencias): Entrada {
   async function guardarEEntrar(usuario: Usuario): Promise<void> {
     await deps.armazem.salvar(usuario);
     pedirPermanencia();
-    avisoDoArquivo = '';
     avisoDoGoogle = '';
     await deps.aoEntrar(usuario);
   }
@@ -246,23 +236,6 @@ export function criarEntrada(deps: Dependencias): Entrada {
     }
   }
 
-  async function trazerDoArquivo(arquivo: File): Promise<void> {
-    try {
-      const lido = deBackup(await arquivo.text());
-      if (lido.tipo === 'antigo') {
-        throw new ErroDeFormato('Esse backup é de antes do login por email. Entre na sua conta e importe pelo perfil.');
-      }
-      if (await deps.armazem.porEmail(lido.usuario.conta.email)) {
-        throw new ErroDeFormato('Essa conta já está neste aparelho. Entre nela e importe pelo perfil.');
-      }
-      const ocupado = (await deps.armazem.abrir(lido.usuario.id)) !== null;
-      await guardarEEntrar(ocupado ? { ...lido.usuario, id: novoId() } : lido.usuario);
-    } catch (motivo) {
-      avisoDoArquivo = motivo instanceof ErroDeFormato ? motivo.message : 'Não deu para ler esse arquivo.';
-      if (ativa) avisar('.importar .erro', avisoDoArquivo);
-    }
-  }
-
   document.addEventListener('click', (e) => {
     if (!ativa) return;
     const b = e.target instanceof Element ? e.target.closest<HTMLElement>('button') : null;
@@ -274,24 +247,12 @@ export function criarEntrada(deps: Dependencias): Entrada {
     }
     switch (b.dataset.entrada) {
       case 'outra':
-        avisoDoArquivo = '';
         irPara('entrar', '#email');
         break;
       case 'voltar':
         irPara(modo === 'novo' ? 'entrar' : 'lista', modo === 'novo' ? '#email' : undefined);
         break;
-      case 'importar':
-        um<HTMLInputElement>('input[type="file"]', tela).click();
-        break;
     }
-  });
-
-  document.addEventListener('change', (e) => {
-    const campo = e.target;
-    if (!ativa || !(campo instanceof HTMLInputElement) || campo.type !== 'file' || !tela.contains(campo)) return;
-    const arquivo = campo.files?.[0];
-    campo.value = '';
-    if (arquivo) void trazerDoArquivo(arquivo);
   });
 
   aoEnviar('email', (form) => { if (ativa) void continuarComEmail(form); });
@@ -300,7 +261,6 @@ export function criarEntrada(deps: Dependencias): Entrada {
   async function mostrar(): Promise<void> {
     usuarios = await deps.armazem.listar();
     modo = usuarios.length ? 'lista' : 'entrar';
-    avisoDoArquivo = '';
     avisoDoGoogle = '';
     ativa = true;
     chegando = true;

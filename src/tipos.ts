@@ -158,13 +158,3 @@ export interface Usuario {
   /** Muda a cada gravação: é o que vai decidir conflitos na sincronização. */
   atualizadoEm: string;
 }
-
-/** O conteúdo de um arquivo de backup. O formato 1 vem de antes do login por
-    email (e às vezes traz app: 'phoda40plus'): dele só se aproveita o plano. */
-export interface Backup {
-  app: 'prumo';
-  tipo: 'usuario';
-  formato: 2;
-  exportadoEm: string;
-  usuario: Usuario;
-}

@@ -1,7 +1,7 @@
-/* A folha de perfil de quem entrou: conta, nome, plano, backup, sair e apagar. */
+/* A folha de perfil de quem entrou: conta, nome, plano, sair e apagar. */
 import { fecharFolha, trocarFolha, abrirFolha } from './folha';
-import { ErroDeFormato, TAMANHO_MAXIMO_DO_NOME, deBackup, limparNome, nomeDoArquivoDeBackup, paraBackup, problemaNoNome } from './modelo';
-import type { Plano, RefPlano, Usuario } from './tipos';
+import { TAMANHO_MAXIMO_DO_NOME, limparNome, problemaNoNome } from './modelo';
+import type { Plano, Usuario } from './tipos';
 import { aoEnviar, esc, focar, longa, um } from './util';
 
 interface Dependencias {
@@ -13,35 +13,6 @@ interface Dependencias {
   aoApagar(usuario: Usuario): Promise<void>;
   /** Devolve o problema, em palavras para a tela, ou null se deu certo. */
   aoMudarNome(nome: string): Promise<string | null>;
-  /** Troca o plano pelo do backup. Devolve o problema ou null. */
-  aoImportarPlano(plano: RefPlano): Promise<string | null>;
-}
-
-/** Entrega o arquivo ao aparelho: pelo painel de compartilhar, quando a tela
-    é de toque e o painel aceita arquivos, ou como download. Devolve false se
-    a pessoa desistiu. */
-async function entregar(arquivo: File): Promise<boolean> {
-  /* Só o arquivo: com título junto, alguns aparelhos salvam também um texto solto. */
-  const dados: ShareData = { files: [arquivo] };
-  const toque = window.matchMedia('(pointer: coarse)').matches;
-  if (toque && typeof navigator.share === 'function' && navigator.canShare?.(dados)) {
-    try {
-      await navigator.share(dados);
-      return true;
-    } catch (motivo) {
-      if (motivo instanceof DOMException && motivo.name === 'AbortError') return false;
-      /* Qualquer outra falha: tenta o download. */
-    }
-  }
-  const url = URL.createObjectURL(arquivo);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = arquivo.name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-  return true;
 }
 
 export function criarPerfil(deps: Dependencias): { abrir(): void } {
@@ -55,14 +26,9 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
       '<p class="onde">' + esc(sobreOPlano) + '</p>' +
       '<ul class="acoes">' +
       '<li><button type="button" data-perfil-acao="nome"><span>Mudar nome</span></button></li>' +
-      '<li><button type="button" data-perfil-acao="exportar"><span>Exportar backup</span>' +
-      '<small>Um arquivo com os dados desta conta, para guardar ou levar a outro aparelho.</small></button></li>' +
-      '<li><button type="button" data-perfil-acao="importar"><span>Importar backup</span>' +
-      '<small>Traz o plano de um backup para esta conta, inclusive de antes do login por email.</small></button></li>' +
       '<li><button type="button" data-perfil-acao="sair"><span>Sair</span></button></li>' +
       '<li><button class="perigo" type="button" data-perfil-acao="apagar"><span>Apagar esta conta</span></button></li>' +
-      '</ul><input class="sr" type="file" accept="application/json,.json" tabindex="-1" aria-label="Arquivo de backup">' +
-      '<p class="estado" role="status"></p>' +
+      '</ul>' +
       '<p class="miudo">Prumo ' + esc(__VERSAO__) + '.' + (deps.duravel ? ' Os dados ficam só neste aparelho.' : '') + '</p>';
   }
 
@@ -78,7 +44,7 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
 
   function folhaDeApagar(usuario: Usuario): string {
     return '<h2 id="folha-titulo">Apagar ' + esc(usuario.perfil.nome) + '?</h2>' +
-      '<p class="corrido">Os dados desta conta saem deste aparelho e não dá para desfazer. Para guardar uma cópia, exporte o backup antes.</p>' +
+      '<p class="corrido">Os dados desta conta saem deste aparelho e não dá para desfazer.</p>' +
       '<div class="dupla"><button class="botao perigo" type="button" data-perfil-acao="confirmar">Apagar</button>' +
       '<button class="botao suave" type="button" data-perfil-acao="cancelar">Cancelar</button></div>';
   }
@@ -86,32 +52,6 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
   function abrir(): void {
     const atual = deps.atual();
     if (atual) abrirFolha(folhaDoPerfil(atual.usuario, atual.plano));
-  }
-
-  async function exportar(usuario: Usuario): Promise<void> {
-    const agora = new Date();
-    const arquivo = new File([paraBackup(usuario, agora)], nomeDoArquivoDeBackup(usuario, agora), { type: 'application/json' });
-    if (await entregar(arquivo)) avisar('Backup exportado: ' + arquivo.name);
-  }
-
-  function avisar(texto: string): void {
-    const estado = document.querySelector<HTMLElement>('.folha .estado');
-    if (estado) estado.textContent = texto;
-  }
-
-  async function importar(arquivo: File): Promise<void> {
-    try {
-      const lido = deBackup(await arquivo.text());
-      const plano = lido.tipo === 'conta' ? lido.usuario.plano : lido.plano;
-      if (!plano) { avisar('Esse backup não tem plano.'); return; }
-      const problema = await deps.aoImportarPlano(plano);
-      if (problema) { avisar(problema); return; }
-      const atual = deps.atual();
-      if (atual) trocarFolha(folhaDoPerfil(atual.usuario, atual.plano));
-      avisar(atual?.plano ? 'Plano importado: ' + atual.plano.nome + '.' : 'Plano importado.');
-    } catch (motivo) {
-      avisar(motivo instanceof ErroDeFormato ? motivo.message : 'Não deu para ler esse arquivo.');
-    }
   }
 
   async function salvarNome(form: HTMLFormElement): Promise<void> {
@@ -128,14 +68,6 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
 
   aoEnviar('nome', (form) => { void salvarNome(form); });
 
-  document.addEventListener('change', (e) => {
-    const campo = e.target;
-    if (!(campo instanceof HTMLInputElement) || campo.type !== 'file' || !campo.closest('.folha')) return;
-    const arquivo = campo.files?.[0];
-    campo.value = '';
-    if (arquivo) void importar(arquivo);
-  });
-
   document.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest<HTMLElement>('button[data-perfil-acao]') : null;
     const atual = deps.atual();
@@ -144,12 +76,6 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
       case 'nome':
         trocarFolha(folhaDoNome(atual.usuario));
         focar(um<HTMLElement>('#novo-nome'));
-        break;
-      case 'exportar':
-        void exportar(atual.usuario);
-        break;
-      case 'importar':
-        um<HTMLInputElement>('.folha input[type="file"]').click();
         break;
       case 'sair':
         fecharFolha();

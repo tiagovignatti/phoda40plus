@@ -7,8 +7,7 @@ sem rede e segue a data do aparelho.
 Endereço: https://tiagovignatti.github.io/prumo/
 
 Antes da versão 0.4.0 o app se chamava Phoda 40+ e morava em
-https://tiagovignatti.github.io/phoda40plus/, que deixou de existir. Backups
-exportados com o nome antigo continuam valendo na importação.
+https://tiagovignatti.github.io/phoda40plus/, que deixou de existir.
 
 Versão 0.5.0. O número fica em `package.json` e aparece na folha de perfil.
 
@@ -34,10 +33,8 @@ na folha de perfil (o círculo com a inicial, no topo).
 - Uma conta nova começa sem plano. O plano de `src/plano.ts` só aparece para
   quem informar o código dele, que é o campo `id` do plano, em “Tenho um código
   de plano”, ao criar a conta ou depois, na aba Treino. Ele não é segredo.
-- “Exportar backup”, no perfil, gera um arquivo `.json` com a conta. Na tela de
-  entrada, “Importar backup” traz a conta para outro aparelho. No perfil,
-  “Importar backup” traz só o plano de um backup para a conta aberta, inclusive
-  de backups de antes do login por email.
+- Não há backup em arquivo: até a sincronização chegar, a conta existe só no
+  aparelho em que foi criada.
 - A versão 0.5.0 apagou os perfis antigos, que só tinham nome: não havia email
   para ligá-los a uma conta.
 
@@ -62,9 +59,9 @@ O app usa o que o aparelho já tem, para parecer um app dele:
 
 - `src/plano.ts`: os dados do plano. Treinos, corda em casa e fases do objetivo.
 - `src/tipos.ts`: o formato dos dados, do plano e do documento de cada usuário.
-- `src/modelo.ts`: cria, valida e migra o documento do usuário, e o formato do
-  backup. O documento tem um número de versão; quando o formato mudar, a
-  conversão do antigo para o novo entra em `migrar()`.
+- `src/modelo.ts`: cria, valida e migra o documento do usuário. O documento
+  tem um número de versão; quando o formato mudar, a conversão do antigo para
+  o novo entra em `migrar()`.
 - `src/armazem.ts`: onde os usuários ficam guardados. As telas só conhecem a
   interface `Armazem`; quando os dados forem para um servidor, é esse arquivo
   que muda.
@@ -117,9 +114,7 @@ Abra o endereço no Safari, toque em Compartilhar e depois em Adicionar à Tela
 de Início. Abra uma vez com rede; daí em diante funciona offline.
 
 Quem instalou o app no endereço antigo precisa instalar de novo, pelo
-endereço novo. O app antigo segue abrindo com a última cópia que guardou:
-use ele para exportar o backup, importe no app novo e depois remova o ícone
-antigo.
+endereço novo, entrar outra vez e remover o ícone antigo.
 
 ## Notas
 
@@ -128,10 +123,9 @@ antigo.
 - Todos os projetos publicados em `tiagovignatti.github.io` são a mesma origem
   para o navegador, então dividem o mesmo armazenamento local. Uma página de
   outro projeto desse endereço consegue ler os dados deste app.
-- Mudar o app de domínio muda a origem: os usuários não vão junto. Exporte o
-  backup antes e importe no endereço novo. O banco no navegador ainda se chama
-  `phoda40plus`, de propósito: trocar esse nome deixaria os usuários para trás.
+- Mudar o app de domínio muda a origem: os usuários não vão junto. O banco no
+  navegador ainda se chama `phoda40plus`, de propósito: trocar esse nome
+  deixaria os usuários para trás.
 - No iPhone, cada app instalado na Tela de Início guarda os próprios dados.
-  Ao trocar o ícone antigo pelo novo, leve os usuários pelo backup.
 
 © 2026 Tiago Vignatti

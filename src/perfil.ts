@@ -11,7 +11,8 @@ interface Dependencias {
   /** false quando o navegador não deixou guardar os dados. */
   duravel: boolean;
   /** Quem está com a sessão aberta, o plano dele, se tiver, e a ficha. */
-  atual(): { usuario: Usuario; plano: Plano | null; ficha: Ficha } | null;
+  /** A ficha vem null enquanto o aparelho não a entregou. */
+  atual(): { usuario: Usuario; plano: Plano | null; ficha: Ficha | null } | null;
   /** Abre a próxima pergunta da ficha. */
   aoPerguntar(): void;
   aoVerRespostas(): void;
@@ -45,7 +46,7 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
     window.clearTimeout(relogioDoResumo);
     const caixa = document.querySelector<HTMLElement>('.folha .resumo-caixa');
     const atual = deps.atual();
-    if (!caixa || !atual) return;
+    if (!caixa || !atual?.ficha) return;
     caixa.outerHTML = caixaDoResumo(aVista ? resumir(atual.ficha, new Date()) : null);
     const botao = document.querySelector<HTMLElement>('.folha [data-perfil-acao="resumo"]');
     if (botao) focar(botao);
@@ -56,8 +57,8 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
     if (document.hidden && document.querySelector('.folha .resumo-corpo')) trocarResumo(false);
   });
 
-  function folhaDoPerfil(usuario: Usuario, plano: Plano | null, ficha: Ficha): string {
-    const { feitas, total } = progresso(ficha, new Date());
+  function folhaDoPerfil(usuario: Usuario, plano: Plano | null, ficha: Ficha | null): string {
+    const { feitas, total } = ficha ? progresso(ficha, new Date()) : { feitas: 0, total: 0 };
     const criado = new Date(usuario.perfil.criadoEm);
     const sobreOPlano = plano ? 'Plano: ' + plano.nome + '.'
       : usuario.plano ? 'O plano deste usuário não vem mais com o app.' : 'Sem plano ainda.';
@@ -65,11 +66,13 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
       '<p class="onde">' + esc(usuario.conta.email) + (usuario.conta.google ? ', conta Google' : '') + '.</p>' +
       '<p class="onde">Neste aparelho desde ' + esc(longa(criado) + ' de ' + criado.getFullYear()) + '.</p>' +
       '<p class="onde">' + esc(sobreOPlano) + '</p>' +
-      caixaDoResumo(null) +
+      (ficha ? caixaDoResumo(null) : '') +
       '<ul class="acoes">' +
-      '<li><button type="button" data-perfil-acao="perguntar"><span>' + (feitas < total ? 'Completar perfil' : 'Perfil em dia') + '</span>' +
-      '<small>' + feitas + ' de ' + total + ' perguntas respondidas.</small></button></li>' +
-      '<li><button type="button" data-perfil-acao="respostas"><span>Suas respostas</span></button></li>' +
+      (ficha
+        ? '<li><button type="button" data-perfil-acao="perguntar"><span>' + (feitas < total ? 'Completar perfil' : 'Perfil em dia') + '</span>' +
+          '<small>' + feitas + ' de ' + total + ' perguntas respondidas.</small></button></li>' +
+          '<li><button type="button" data-perfil-acao="respostas"><span>Suas respostas</span></button></li>'
+        : '') +
       '<li><button type="button" data-perfil-acao="nome"><span>Mudar nome</span></button></li>' +
       '<li><button type="button" data-perfil-acao="sair"><span>Sair</span></button></li>' +
       '<li><button class="perigo" type="button" data-perfil-acao="apagar"><span>Apagar esta conta</span></button></li>' +

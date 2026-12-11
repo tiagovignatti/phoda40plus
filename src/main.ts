@@ -2,13 +2,15 @@
    e as telas de quem já está com a sessão aberta neste aparelho. */
 import { abrirArmazem } from './armazem';
 import { registrarAtualizacoes } from './atualizacao';
+import { criarConvite } from './convite';
 import { criarEntrada } from './entrada';
+import { novaFicha } from './ficha';
 import { fecharFolha } from './folha';
 import { clientIdDaPagina, criarGoogle } from './google';
 import { mudado } from './modelo';
 import { criarPerfil } from './perfil';
 import { planoDe, planoPorCodigo } from './planos';
-import type { Usuario } from './tipos';
+import type { Ficha, Usuario } from './tipos';
 import { criarTelas } from './treino';
 import { focar, um } from './util';
 
@@ -17,10 +19,32 @@ const tela = um<HTMLElement>('#tela');
 async function iniciar(): Promise<void> {
   const armazem = await abrirArmazem();
   let usuario: Usuario | null = null;
+  /** A ficha de quem entrou. Existe sempre que há usuário. */
+  let ficha: Ficha | null = null;
+
+  const convite = criarConvite({
+    duravel: armazem.duravel,
+    ficha: () => (usuario ? ficha : null),
+    async guardar(nova) {
+      /* Vale na hora, antes de o disco confirmar: um “Agora não” não pode
+         deixar o convite voltar enquanto a gravação está a caminho. */
+      const antes = ficha;
+      ficha = nova;
+      try {
+        await armazem.salvarFicha(nova);
+      } catch {
+        if (ficha === nova) ficha = antes;
+        return false;
+      }
+      return true;
+    },
+  });
 
   const perfil = criarPerfil({
     duravel: armazem.duravel,
-    atual: () => (usuario ? { usuario, plano: planoDe(usuario) } : null),
+    atual: () => (usuario && ficha ? { usuario, plano: planoDe(usuario), ficha } : null),
+    aoPerguntar: () => convite.perguntar(),
+    aoVerRespostas: () => convite.verRespostas(),
     aoSair: sair,
     async aoMudarNome(nome) {
       if (!usuario) return null;
@@ -69,6 +93,8 @@ async function iniciar(): Promise<void> {
   }
 
   async function entrar(quem: Usuario): Promise<void> {
+    const guardada = await armazem.ficha(quem.id).catch(() => null);
+    ficha = guardada ?? novaFicha(quem.id, new Date());
     usuario = quem;
     entrada.esconder();
     telas.mostrar(quem, planoDe(quem));
@@ -78,6 +104,8 @@ async function iniciar(): Promise<void> {
 
   async function sair(): Promise<void> {
     usuario = null;
+    ficha = null;
+    convite.esconder();
     google?.esquecer();
     fecharFolha();
     telas.esconder();

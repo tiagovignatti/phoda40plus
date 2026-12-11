@@ -1,5 +1,6 @@
-/* Formato dos dados do app: o plano de treinos (plano.ts) e o documento de
-   cada usuário, que fica guardado no aparelho (modelo.ts e armazem.ts). */
+/* Formato dos dados do app: o plano de treinos (plano.ts), o documento de
+   cada usuário (modelo.ts) e a ficha dele (ficha.ts). Tudo fica guardado no
+   aparelho (armazem.ts). */
 
 /** 0 = domingo … 6 = sábado, como em Date.getDay(). */
 export type DiaDaSemana = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -156,5 +157,34 @@ export interface Usuario {
   /** null: ainda sem plano. */
   plano: RefPlano | null;
   /** Muda a cada gravação: é o que vai decidir conflitos na sincronização. */
+  atualizadoEm: string;
+}
+
+/** Uma coisa que a pessoa contou sobre si, respondendo a uma pergunta de
+    perguntas.ts. Uma resposta nova não apaga a antiga: entra depois dela. */
+export interface Fato {
+  /** O id da pergunta. */
+  chave: string;
+  valor: string | number;
+  /** O dia da resposta, no relógio do aparelho. */
+  em: DataISO;
+  origem: 'resposta';
+  /** Data e hora ISO, em UTC. */
+  registradoEm: string;
+}
+
+/** O que o app sabe sobre a saúde e a rotina de um usuário. Fica separada do
+    documento do usuário de propósito: quando a conta for para um servidor,
+    a ficha continua só no aparelho. */
+export interface Ficha {
+  versao: 1;
+  /** O id do usuário. */
+  id: string;
+  /** Do mais antigo ao mais novo. */
+  fatos: Fato[];
+  /** Perguntas deixadas para depois: id da pergunta e até quando (ISO, UTC). */
+  adiadas: Record<string, string>;
+  /** Até esta hora (ISO, UTC) o app não convida a responder. */
+  silencioAte: string | null;
   atualizadoEm: string;
 }

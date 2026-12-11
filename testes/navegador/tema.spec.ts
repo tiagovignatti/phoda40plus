@@ -26,7 +26,7 @@ test.describe('na tela mais estreita, com a letra no maior tamanho', () => {
       const achados: string[] = [];
       const raiz = document.documentElement;
       if (raiz.scrollWidth > raiz.clientWidth) achados.push('página: ' + raiz.scrollWidth + ' > ' + raiz.clientWidth);
-      document.querySelectorAll<HTMLElement>('#tela *, .folha, .folha *, .abas *').forEach((el) => {
+      document.querySelectorAll<HTMLElement>('#tela *, .folha, .folha *, .abas *, .convite, .convite *').forEach((el) => {
         if (el.classList.contains('sr')) return; /* escondido de propósito, só para leitor de tela */
         if (getComputedStyle(el).overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1) {
           achados.push(el.className + ': ' + el.scrollWidth + ' > ' + el.clientWidth);
@@ -71,8 +71,24 @@ test.describe('na tela mais estreita, com a letra no maior tamanho', () => {
     await expect(page.getByRole('heading', { name: 'Elasticidade' })).toBeVisible();
     expect(await estouros(page), 'objetivo').toEqual([]);
 
+    await page.clock.fastForward('03:30');
+    await expect(page.getByRole('complementary', { name: 'Pergunta para o seu perfil' })).toBeVisible();
+    expect(await estouros(page), 'convite').toEqual([]);
+    await page.getByRole('button', { name: 'Responder' }).click();
+    await page.getByRole('textbox', { name: 'Objetivo' }).fill('Voltar a jogar tênis sem dor no joelho direito e correr dez quilômetros na praia');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByRole('dialog').getByRole('heading', { name: 'Em que ano você nasceu?' })).toBeVisible();
+    expect(await estouros(page), 'pergunta').toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+
     await abrirPerfil(page, 'Maria Aparecida dos Santos Albuquerque');
     expect(await estouros(page), 'perfil').toEqual([]);
+    await page.getByRole('button', { name: 'Mostrar resumo' }).click();
+    expect(await estouros(page), 'resumo').toEqual([]);
+    await page.getByRole('button', { name: 'Suas respostas' }).click();
+    expect(await estouros(page), 'respostas').toEqual([]);
+    await page.getByRole('button', { name: 'Voltar ao perfil' }).click();
     await page.getByRole('button', { name: 'Apagar esta conta' }).click();
     expect(await estouros(page), 'confirmação de apagar').toEqual([]);
     await page.getByRole('button', { name: 'Cancelar' }).click();

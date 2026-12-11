@@ -1,22 +1,63 @@
-/* A folha de perfil de quem entrou: conta, nome, plano, sair e apagar. */
+/* A folha de perfil de quem entrou: o resumo da ficha, as respostas, conta,
+   nome, plano, sair e apagar. */
 import { fecharFolha, trocarFolha, abrirFolha } from './folha';
 import { TAMANHO_MAXIMO_DO_NOME, limparNome, problemaNoNome } from './modelo';
-import type { Plano, Usuario } from './tipos';
+import { progresso } from './perguntas';
+import { resumir } from './resumo';
+import type { Ficha, Plano, Usuario } from './tipos';
 import { aoEnviar, esc, focar, longa, um } from './util';
 
 interface Dependencias {
   /** false quando o navegador não deixou guardar os dados. */
   duravel: boolean;
-  /** Quem está com a sessão aberta e o plano dele, se tiver. */
-  atual(): { usuario: Usuario; plano: Plano | null } | null;
+  /** Quem está com a sessão aberta, o plano dele, se tiver, e a ficha. */
+  atual(): { usuario: Usuario; plano: Plano | null; ficha: Ficha } | null;
+  /** Abre a próxima pergunta da ficha. */
+  aoPerguntar(): void;
+  aoVerRespostas(): void;
   aoSair(): Promise<void>;
   aoApagar(usuario: Usuario): Promise<void>;
   /** Devolve o problema, em palavras para a tela, ou null se deu certo. */
   aoMudarNome(nome: string): Promise<string | null>;
 }
 
+/** O resumo fica à vista por este tempo e some sozinho. */
+const RESUMO_A_VISTA_MS = 30 * 1000;
+
 export function criarPerfil(deps: Dependencias): { abrir(): void } {
-  function folhaDoPerfil(usuario: Usuario, plano: Plano | null): string {
+  let relogioDoResumo: number | undefined;
+
+  /** O resumo nasce escondido: o texto só entra na página quando a pessoa pede. */
+  function caixaDoResumo(frases: string[] | null): string {
+    return '<section class="resumo-caixa" aria-labelledby="resumo-titulo"><h3 id="resumo-titulo">Resumo</h3>' +
+      (frases === null
+        ? '<p class="resumo-estado">Escondido. Só aparece quando você pede.</p>' +
+          '<button class="botao suave" type="button" data-perfil-acao="resumo" aria-expanded="false">Mostrar resumo</button>'
+        : (frases.length
+          ? '<div class="resumo-corpo">' + frases.map((f) => '<p>' + esc(f) + '</p>').join('') + '</div>'
+          : '<p class="resumo-estado">Ainda não há respostas para resumir.</p>') +
+          '<p class="resumo-estado">Some sozinho em 30 segundos.</p>' +
+          '<button class="botao suave" type="button" data-perfil-acao="resumo" aria-expanded="true">Esconder resumo</button>') +
+      '</section>';
+  }
+
+  function trocarResumo(aVista: boolean): void {
+    window.clearTimeout(relogioDoResumo);
+    const caixa = document.querySelector<HTMLElement>('.folha .resumo-caixa');
+    const atual = deps.atual();
+    if (!caixa || !atual) return;
+    caixa.outerHTML = caixaDoResumo(aVista ? resumir(atual.ficha, new Date()) : null);
+    const botao = document.querySelector<HTMLElement>('.folha [data-perfil-acao="resumo"]');
+    if (botao) focar(botao);
+    if (aVista) relogioDoResumo = window.setTimeout(() => trocarResumo(false), RESUMO_A_VISTA_MS);
+  }
+  /* Quem larga o telefone com o resumo aberto não o encontra aberto na volta. */
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && document.querySelector('.folha .resumo-corpo')) trocarResumo(false);
+  });
+
+  function folhaDoPerfil(usuario: Usuario, plano: Plano | null, ficha: Ficha): string {
+    const { feitas, total } = progresso(ficha, new Date());
     const criado = new Date(usuario.perfil.criadoEm);
     const sobreOPlano = plano ? 'Plano: ' + plano.nome + '.'
       : usuario.plano ? 'O plano deste usuário não vem mais com o app.' : 'Sem plano ainda.';
@@ -24,7 +65,11 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
       '<p class="onde">' + esc(usuario.conta.email) + (usuario.conta.google ? ', conta Google' : '') + '.</p>' +
       '<p class="onde">Neste aparelho desde ' + esc(longa(criado) + ' de ' + criado.getFullYear()) + '.</p>' +
       '<p class="onde">' + esc(sobreOPlano) + '</p>' +
+      caixaDoResumo(null) +
       '<ul class="acoes">' +
+      '<li><button type="button" data-perfil-acao="perguntar"><span>' + (feitas < total ? 'Completar perfil' : 'Perfil em dia') + '</span>' +
+      '<small>' + feitas + ' de ' + total + ' perguntas respondidas.</small></button></li>' +
+      '<li><button type="button" data-perfil-acao="respostas"><span>Suas respostas</span></button></li>' +
       '<li><button type="button" data-perfil-acao="nome"><span>Mudar nome</span></button></li>' +
       '<li><button type="button" data-perfil-acao="sair"><span>Sair</span></button></li>' +
       '<li><button class="perigo" type="button" data-perfil-acao="apagar"><span>Apagar esta conta</span></button></li>' +
@@ -51,7 +96,7 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
 
   function abrir(): void {
     const atual = deps.atual();
-    if (atual) abrirFolha(folhaDoPerfil(atual.usuario, atual.plano));
+    if (atual) abrirFolha(folhaDoPerfil(atual.usuario, atual.plano, atual.ficha));
   }
 
   async function salvarNome(form: HTMLFormElement): Promise<void> {
@@ -63,7 +108,7 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
     erro.hidden = !problema;
     if (problema) { campo.setAttribute('aria-invalid', 'true'); focar(campo); return; }
     const atual = deps.atual();
-    if (atual) trocarFolha(folhaDoPerfil(atual.usuario, atual.plano));
+    if (atual) trocarFolha(folhaDoPerfil(atual.usuario, atual.plano, atual.ficha));
   }
 
   aoEnviar('nome', (form) => { void salvarNome(form); });
@@ -73,6 +118,15 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
     const atual = deps.atual();
     if (!b || !atual) return;
     switch (b.dataset.perfilAcao) {
+      case 'resumo':
+        trocarResumo(b.getAttribute('aria-expanded') !== 'true');
+        break;
+      case 'perguntar':
+        deps.aoPerguntar();
+        break;
+      case 'respostas':
+        deps.aoVerRespostas();
+        break;
       case 'nome':
         trocarFolha(folhaDoNome(atual.usuario));
         focar(um<HTMLElement>('#novo-nome'));
@@ -85,7 +139,7 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
         trocarFolha(folhaDeApagar(atual.usuario));
         break;
       case 'cancelar':
-        trocarFolha(folhaDoPerfil(atual.usuario, atual.plano));
+        trocarFolha(folhaDoPerfil(atual.usuario, atual.plano, atual.ficha));
         break;
       case 'confirmar':
         b.setAttribute('disabled', '');

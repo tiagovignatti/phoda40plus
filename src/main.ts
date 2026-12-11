@@ -15,11 +15,13 @@ import { criarTelas } from './treino';
 import { focar, um } from './util';
 
 const tela = um<HTMLElement>('#tela');
+const ESPERA_PELA_FICHA_MS = 1500;
 
 async function iniciar(): Promise<void> {
   const armazem = await abrirArmazem();
   let usuario: Usuario | null = null;
-  /** A ficha de quem entrou. Existe sempre que há usuário. */
+  /** A ficha de quem entrou. Fica null se o aparelho demorar a entregar:
+      aí o perfil abre sem o resumo e sem as perguntas até ela chegar. */
   let ficha: Ficha | null = null;
 
   const convite = criarConvite({
@@ -42,7 +44,7 @@ async function iniciar(): Promise<void> {
 
   const perfil = criarPerfil({
     duravel: armazem.duravel,
-    atual: () => (usuario && ficha ? { usuario, plano: planoDe(usuario), ficha } : null),
+    atual: () => (usuario ? { usuario, plano: planoDe(usuario), ficha } : null),
     aoPerguntar: () => convite.perguntar(),
     aoVerRespostas: () => convite.verRespostas(),
     aoSair: sair,
@@ -93,8 +95,17 @@ async function iniciar(): Promise<void> {
   }
 
   async function entrar(quem: Usuario): Promise<void> {
-    const guardada = await armazem.ficha(quem.id).catch(() => null);
-    ficha = guardada ?? novaFicha(quem.id, new Date());
+    /* O treino não espera pela ficha: se o aparelho demorar a entregar, a
+       pessoa entra assim mesmo e a ficha chega depois. */
+    const leitura = armazem.ficha(quem.id).catch(() => null);
+    const semEspera = new Promise<undefined>((ok) => { window.setTimeout(() => ok(undefined), ESPERA_PELA_FICHA_MS); });
+    const guardada = await Promise.race([leitura, semEspera]);
+    ficha = guardada === undefined ? null : guardada ?? novaFicha(quem.id, new Date());
+    if (guardada === undefined) {
+      void leitura.then((atrasada) => {
+        if (usuario?.id === quem.id && !ficha) ficha = atrasada ?? novaFicha(quem.id, new Date());
+      });
+    }
     usuario = quem;
     entrada.esconder();
     telas.mostrar(quem, planoDe(quem));

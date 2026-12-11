@@ -180,3 +180,26 @@ test.describe('resumo e respostas no perfil', () => {
     expect(fichas).toBe(0);
   });
 });
+
+test('se o aparelho não entrega a ficha, a pessoa entra assim mesmo', async ({ page }) => {
+  await page.addInitScript(() => {
+    const ler = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (this: IDBObjectStore, chave: IDBValidKey | IDBKeyRange) {
+      /* Para as fichas, um pedido que nunca responde. */
+      return this.name === 'fichas' ? ({} as IDBRequest) : ler.call(this, chave);
+    };
+  });
+  await abrir(page);
+  await criarUsuario(page, 'Tiago', CODIGO);
+  await expect(page.getByRole('heading', { name: 'Treino B' })).toBeVisible();
+
+  /* Sem a ficha, o perfil abre sem o resumo e sem as perguntas, e dá para sair. */
+  await abrirPerfil(page, 'Tiago');
+  const folha = page.getByRole('dialog');
+  await expect(folha.getByRole('button', { name: 'Mudar nome' })).toBeVisible();
+  await expect(folha.getByRole('button', { name: 'Mostrar resumo' })).toBeHidden();
+  await expect(folha.getByRole('button', { name: 'Completar perfil' })).toBeHidden();
+  await folha.getByRole('button', { name: 'Sair' }).click();
+  await expect(page.getByText('Quem vai treinar?')).toBeVisible();
+});
+

@@ -16,8 +16,10 @@ export function folhaAberta(): boolean {
   return !folha.hidden;
 }
 
-export function abrirFolha(html: string): void {
+/** "cheia": no telefone, a folha cobre a tela toda (as perguntas do perfil). */
+export function abrirFolha(html: string, cheia = false): void {
   window.clearTimeout(relogioFechar);
+  folha.classList.toggle('cheia', cheia);
   conteudo.innerHTML = html;
   ultimoFoco = document.activeElement;
   folha.hidden = false;
@@ -33,8 +35,9 @@ export function abrirFolha(html: string): void {
 }
 
 /** Troca o conteúdo de uma folha já aberta, por exemplo para pedir uma confirmação. */
-export function trocarFolha(html: string): void {
-  if (folha.hidden) { abrirFolha(html); return; }
+export function trocarFolha(html: string, cheia = false): void {
+  if (folha.hidden) { abrirFolha(html, cheia); return; }
+  folha.classList.toggle('cheia', cheia);
   conteudo.innerHTML = html;
   folha.scrollTop = 0;
   focar(folha);

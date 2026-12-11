@@ -22,6 +22,9 @@ interface Dependencias {
   aoMudarNome(nome: string): Promise<string | null>;
 }
 
+const LAPIS = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M10.5 2.5l3 3L5.5 13.5H2.5v-3z"/><path d="M9 4l3 3"/></svg>';
+
 /** O resumo fica à vista por este tempo e some sozinho. */
 const RESUMO_A_VISTA_MS = 30 * 1000;
 
@@ -62,7 +65,8 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
     const criado = new Date(usuario.perfil.criadoEm);
     const sobreOPlano = plano ? 'Plano: ' + plano.nome + '.'
       : usuario.plano ? 'O plano deste usuário não vem mais com o app.' : 'Sem plano ainda.';
-    return '<h2 id="folha-titulo">' + esc(usuario.perfil.nome) + '</h2>' +
+    return '<div class="nome-linha"><h2 id="folha-titulo">' + esc(usuario.perfil.nome) + '</h2>' +
+      '<button class="lapis" type="button" data-perfil-acao="nome" aria-label="Mudar nome">' + LAPIS + '</button></div>' +
       '<p class="onde">' + esc(usuario.conta.email) + (usuario.conta.google ? ', conta Google' : '') + '.</p>' +
       '<p class="onde">Neste aparelho desde ' + esc(longa(criado) + ' de ' + criado.getFullYear()) + '.</p>' +
       '<p class="onde">' + esc(sobreOPlano) + '</p>' +
@@ -73,7 +77,6 @@ export function criarPerfil(deps: Dependencias): { abrir(): void } {
           '<small>' + feitas + ' de ' + total + ' perguntas respondidas.</small></button></li>' +
           '<li><button type="button" data-perfil-acao="respostas"><span>Suas respostas</span></button></li>'
         : '') +
-      '<li><button type="button" data-perfil-acao="nome"><span>Mudar nome</span></button></li>' +
       '<li><button type="button" data-perfil-acao="sair"><span>Sair</span></button></li>' +
       '<li><button class="perigo" type="button" data-perfil-acao="apagar"><span>Apagar esta conta</span></button></li>' +
       '</ul>' +

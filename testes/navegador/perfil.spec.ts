@@ -27,6 +27,8 @@ test.describe('perguntas no ócio', () => {
     const folha = page.getByRole('dialog');
     await expect(folha.getByRole('heading', { name: 'Qual é o seu principal objetivo com os treinos?' })).toBeVisible();
     await expect(convite(page)).toBeHidden();
+    /* No telefone, a pergunta cobre a tela toda. */
+    await expect.poll(() => page.locator('.folha').boundingBox()).toMatchObject({ y: 0, height: 844 });
     await responder(page, 'Objetivo', 'Voltar a jogar tênis');
     await expect(folha.getByText('Guardado. Mais uma?')).toBeVisible();
     await expect(folha.getByRole('heading', { name: 'Em que ano você nasceu?' })).toBeVisible();
@@ -197,6 +199,8 @@ test('se o aparelho não entrega a ficha, a pessoa entra assim mesmo', async ({ 
   await abrirPerfil(page, 'Tiago');
   const folha = page.getByRole('dialog');
   await expect(folha.getByRole('button', { name: 'Mudar nome' })).toBeVisible();
+  /* O perfil continua uma folha que sobe do rodapé, sem cobrir a tela. */
+  expect((await page.locator('.folha').boundingBox())?.y).toBeGreaterThan(0);
   await expect(folha.getByRole('button', { name: 'Mostrar resumo' })).toBeHidden();
   await expect(folha.getByRole('button', { name: 'Completar perfil' })).toBeHidden();
   await folha.getByRole('button', { name: 'Sair' }).click();

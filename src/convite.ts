@@ -124,7 +124,7 @@ export function criarConvite(deps: Dependencias): Convite {
     if (!ficha) return;
     caminho = por;
     esconderCartao();
-    trocarFolha(folhaDaPergunta(pergunta, ficha, new Date(), guardou));
+    trocarFolha(folhaDaPergunta(pergunta, ficha, new Date(), guardou), true);
     const campo = document.querySelector<HTMLElement>('.folha #resposta');
     if (campo && !guardou) focar(campo);
   }
@@ -135,14 +135,14 @@ export function criarConvite(deps: Dependencias): Convite {
     const agora = new Date();
     const pergunta = proxima(ficha, agora);
     if (pergunta) abrirPergunta(pergunta, 'fila', guardou);
-    else { esconderCartao(); trocarFolha(folhaEmDia(ficha, agora)); }
+    else { esconderCartao(); trocarFolha(folhaEmDia(ficha, agora), true); }
   }
 
   function abrirLista(): void {
     const ficha = deps.ficha();
     if (!ficha) return;
     esconderCartao();
-    trocarFolha(folhaDaLista(ficha, new Date()));
+    trocarFolha(folhaDaLista(ficha, new Date()), true);
   }
 
   function acusar(problema: string): void {

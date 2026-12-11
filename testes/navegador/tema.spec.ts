@@ -98,7 +98,7 @@ test.describe('na tela mais estreita, com a letra no maior tamanho', () => {
   });
 });
 
-const LEMA = 'O treino da semana, com o objetivo à vista.';
+const LEMA = 'Sua saúde no Prumo.';
 
 test('a entrada apresenta o app, e no telefone quem já tem conta vai direto ao painel', async ({ page }) => {
   await abrir(page);

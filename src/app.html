@@ -482,6 +482,19 @@ html.na-entrada #app{max-width:600px;padding-bottom:0}
   .fundo,.folha{transition:none}
   .chegando .prumo{animation:none}
 }
+/* O nome no perfil, com o lápis que abre “Mudar nome”. */
+.nome-linha{display:flex;align-items:center;gap:2px;padding-right:40px}
+.folha .nome-linha h2{min-width:0;padding-right:0;overflow-wrap:anywhere}
+.lapis{flex:none;display:grid;place-items:center;width:40px;height:40px;margin-top:8px;border-radius:50%;color:var(--tinta-2)}
+.lapis svg{width:17px;height:17px}
+.lapis:active{background:var(--preenchimento)}
+/* As perguntas do perfil ocupam a tela toda no telefone, com a pergunta grande. */
+@media (max-width:599.98px){
+  .folha.cheia{top:0;max-height:none;border-radius:0;padding-top:var(--sat)}
+  .folha.cheia .pega{border-radius:0}
+  .folha.cheia h2{margin-top:28px;font-size:var(--t-titulo);line-height:1.15}
+  .folha.cheia .guardou + h2{margin-top:12px}
+}
 @media (min-width:600px){
   .folha{border-radius:28px;bottom:24px}
 }

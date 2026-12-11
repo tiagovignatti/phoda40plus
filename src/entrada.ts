@@ -75,7 +75,7 @@ export function criarEntrada(deps: Dependencias): Entrada {
     const classes = 'entrada' + (inicio ? ' inicio' : '') + (chegando ? ' chegando' : '');
     return '<section class="' + classes + '" aria-labelledby="entrada-titulo">' +
       '<header class="e-topo">' + PESO + '<h1 class="marca" id="entrada-titulo">Prumo</h1></header>' +
-      '<div class="e-meio"><div class="apresenta"><p class="lema">O treino da semana, com o objetivo à vista.</p>' +
+      '<div class="e-meio"><div class="apresenta"><p class="lema">Sua saúde no Prumo.</p>' +
       '<p class="lema-sub">O Prumo mostra o que fazer em cada dia e em que fase do seu objetivo você está.</p></div>' +
       '<div class="painel"><h2 class="pergunta">' + esc(pergunta) + '</h2>' +
       (deps.armazem.duravel ? '' :

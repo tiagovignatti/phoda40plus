@@ -9,7 +9,7 @@ Endereço: https://tiagovignatti.github.io/prumo/
 Antes da versão 0.4.0 o app se chamava Phoda 40+ e morava em
 https://tiagovignatti.github.io/phoda40plus/, que deixou de existir.
 
-Versão 0.6.0. O número fica em `package.json` e aparece na folha de perfil.
+Versão 0.6.1. O número fica em `package.json` e aparece na folha de perfil.
 
 ## Contas
 

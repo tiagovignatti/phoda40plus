@@ -66,11 +66,12 @@ export function mudado(usuario: Usuario, mudanca: Partial<Pick<Usuario, 'conta' 
   };
 }
 
-function objeto(valor: unknown): Record<string, unknown> | null {
+export function objeto(valor: unknown): Record<string, unknown> | null {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor) ? (valor as Record<string, unknown>) : null;
 }
 
-function dataISO(valor: unknown): string | null {
+/** Data e hora ISO em UTC, ou null se o valor não é uma data. */
+export function dataISO(valor: unknown): string | null {
   if (typeof valor !== 'string') return null;
   const tempo = Date.parse(valor);
   return Number.isNaN(tempo) ? null : new Date(tempo).toISOString();

@@ -1,8 +1,9 @@
 /* Onde os usuários ficam guardados. As telas só conhecem a interface
    Armazem: hoje ela é atendida pelo IndexedDB do aparelho; quando os dados
    forem para um servidor, é este arquivo que muda. */
+import { migrarFicha } from './ficha';
 import { migrar } from './modelo';
-import type { Usuario } from './tipos';
+import type { Ficha, Usuario } from './tipos';
 
 export interface Armazem {
   /** false quando o navegador não deixou guardar: os dados somem ao fechar a página. */
@@ -14,7 +15,11 @@ export interface Armazem {
   abrir(id: string): Promise<Usuario | null>;
   /** Cria ou substitui o usuário com esse id. */
   salvar(usuario: Usuario): Promise<void>;
+  /** Tira o usuário e a ficha dele. */
   remover(id: string): Promise<void>;
+  /** A ficha desse usuário, se ele já respondeu alguma coisa. */
+  ficha(id: string): Promise<Ficha | null>;
+  salvarFicha(ficha: Ficha): Promise<void>;
   /** O id de quem está com a sessão aberta neste aparelho. */
   sessao(): Promise<string | null>;
   definirSessao(id: string | null): Promise<void>;
@@ -29,14 +34,20 @@ function lerUsuario(bruto: unknown): Usuario | null {
   try { return migrar(bruto); } catch { return null; }
 }
 
+function lerFicha(bruto: unknown): Ficha | null {
+  try { return migrarFicha(bruto); } catch { return null; }
+}
+
 /* ───────── IndexedDB ───────── */
 
 /* O nome vem de quando o app se chamava Phoda 40+. Fica assim: trocar o nome
    do banco deixaria para trás os usuários já guardados. */
 const BANCO = 'phoda40plus';
-/* 2: login por email. Os perfis da versão 1, sem conta, saem na atualização. */
-const VERSAO_DO_BANCO = 2;
+/* 2: login por email. Os perfis da versão 1, sem conta, saem na atualização.
+   3: as fichas, uma por usuário. */
+const VERSAO_DO_BANCO = 3;
 const USUARIOS = 'usuarios';
+const FICHAS = 'fichas';
 const AJUSTES = 'ajustes';
 const SESSAO = 'sessao';
 const ESPERA_MAXIMA_MS = 4000;
@@ -67,6 +78,7 @@ function abrirBanco(): Promise<IDBDatabase> {
       const banco = req.result;
       if (!banco.objectStoreNames.contains(USUARIOS)) banco.createObjectStore(USUARIOS, { keyPath: 'id' });
       if (!banco.objectStoreNames.contains(AJUSTES)) banco.createObjectStore(AJUSTES);
+      if (!banco.objectStoreNames.contains(FICHAS)) banco.createObjectStore(FICHAS, { keyPath: 'id' });
       if (e.oldVersion >= 1 && e.oldVersion < 2 && req.transaction) {
         req.transaction.objectStore(USUARIOS).clear();
         req.transaction.objectStore(AJUSTES).delete(SESSAO);
@@ -110,11 +122,22 @@ function armazemDoBanco(banco: IDBDatabase): Armazem {
     },
 
     async remover(id) {
-      const t = banco.transaction([USUARIOS, AJUSTES], 'readwrite');
+      const t = banco.transaction([USUARIOS, AJUSTES, FICHAS], 'readwrite');
       t.objectStore(USUARIOS).delete(id);
+      t.objectStore(FICHAS).delete(id);
       const ajustes = t.objectStore(AJUSTES);
       const sessao = ajustes.get(SESSAO);
       sessao.onsuccess = () => { if (sessao.result === id) ajustes.delete(SESSAO); };
+      await concluida(t);
+    },
+
+    async ficha(id) {
+      return lerFicha(await pedido<unknown>(banco.transaction(FICHAS).objectStore(FICHAS).get(id)));
+    },
+
+    async salvarFicha(ficha) {
+      const t = banco.transaction(FICHAS, 'readwrite');
+      t.objectStore(FICHAS).put(ficha);
       await concluida(t);
     },
 
@@ -140,6 +163,7 @@ function armazemDoBanco(banco: IDBDatabase): Armazem {
 export function armazemEmMemoria(): Armazem {
   /* Guarda o texto de cada documento, para devolver sempre uma cópia, como o banco faz. */
   const usuarios = new Map<string, string>();
+  const fichas = new Map<string, string>();
   let sessao: string | null = null;
   const ler = (texto: string | undefined): Usuario | null => (texto ? lerUsuario(JSON.parse(texto)) : null);
   return {
@@ -152,8 +176,14 @@ export function armazemEmMemoria(): Armazem {
     async salvar(usuario) { usuarios.set(usuario.id, JSON.stringify(usuario)); },
     async remover(id) {
       usuarios.delete(id);
+      fichas.delete(id);
       if (sessao === id) sessao = null;
     },
+    async ficha(id) {
+      const texto = fichas.get(id);
+      return texto ? lerFicha(JSON.parse(texto)) : null;
+    },
+    async salvarFicha(ficha) { fichas.set(ficha.id, JSON.stringify(ficha)); },
     async sessao() { return sessao; },
     async definirSessao(id) { sessao = id; },
   };

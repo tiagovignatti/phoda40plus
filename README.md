@@ -9,7 +9,7 @@ Endereço: https://tiagovignatti.github.io/prumo/
 Antes da versão 0.4.0 o app se chamava Phoda 40+ e morava em
 https://tiagovignatti.github.io/phoda40plus/, que deixou de existir.
 
-Versão 0.5.0. O número fica em `package.json` e aparece na folha de perfil.
+Versão 0.6.0. O número fica em `package.json` e aparece na folha de perfil.
 
 ## Contas
 
@@ -41,6 +41,26 @@ na folha de perfil (o círculo com a inicial, no topo).
 No iPhone, o app instalado na Tela de Início e o Safari guardam dados em
 lugares separados: crie a conta dentro do app instalado.
 
+## Ficha
+
+Além da conta, cada usuário tem uma ficha: o que ele contou sobre a saúde e a
+rotina. Ela fica só no aparelho, separada do documento do usuário, e não vai
+junto quando a conta for para um servidor.
+
+- As perguntas ficam em `src/perguntas.ts`, da mais importante para a menos.
+  Essa é a ordem em que o app pergunta. Algumas respostas vencem (o peso a
+  cada mês, o estresse a cada semana) e a pergunta volta.
+- Depois de três minutos sem ninguém mexer no app, ou na volta de um tempo com
+  o telefone bloqueado, aparece um convite com a próxima pergunta. “Agora não”
+  adia essa pergunta por um dia e deixa o app quieto por uma hora.
+- Na folha de perfil, “Completar perfil” abre a próxima pergunta e “Suas
+  respostas” mostra o que foi respondido, para mudar ou apagar.
+- O resumo, na folha de perfil, é montado das respostas por regras, em
+  `src/resumo.ts`: descreve, não avalia nem aconselha. Ele nasce escondido, só
+  entra na página quando a pessoa toca em “Mostrar resumo” e some sozinho em
+  30 segundos.
+- Apagar a conta apaga a ficha.
+
 ## Aparência
 
 O app usa o que o aparelho já tem, para parecer um app dele:
@@ -62,7 +82,10 @@ O app usa o que o aparelho já tem, para parecer um app dele:
 - `src/modelo.ts`: cria, valida e migra o documento do usuário. O documento
   tem um número de versão; quando o formato mudar, a conversão do antigo para
   o novo entra em `migrar()`.
-- `src/armazem.ts`: onde os usuários ficam guardados. As telas só conhecem a
+- `src/ficha.ts`, `src/perguntas.ts` e `src/resumo.ts`: a ficha do usuário, as
+  perguntas que a montam e o resumo dela. `src/convite.ts` é o convite no ócio
+  e a folha de cada pergunta.
+- `src/armazem.ts`: onde os usuários e as fichas ficam guardados. As telas só conhecem a
   interface `Armazem`; quando os dados forem para um servidor, é esse arquivo
   que muda.
 - `src/planos.ts`: os planos que vêm com o app e o código de cada um.
